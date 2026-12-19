@@ -1,6 +1,6 @@
 /* Family Game Table service worker — offline cache.
    When you change any app file, bump CACHE (e.g. fgt-v0.1.1) so iPads pick up the update. */
-var CACHE = 'fgt-v0.2.1';
+var CACHE = 'fgt-v0.3.0';
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './andika-400.woff2', './andika-700.woff2', './patrick-hand.woff2', './wood.jpg', './paper.png', './felt.png'];
 self.addEventListener('install', function (e) {

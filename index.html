@@ -290,6 +290,45 @@ h1{font-size:2.5rem!important} .topbar h2{font-size:2rem} .tile h3{font-size:1.7
 }
 
 
+/* ===== v0.3: spinner, race boards, four in a row, orchard ===== */
+.spinner{position:relative;width:11rem;height:11rem;margin:.6rem auto 0;border:0;background:none;padding:0;cursor:pointer;flex:none}
+.spinner .wheel{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;border:.35rem solid #FBF6EA;box-shadow:0 .4rem .9rem rgba(40,20,5,.35);transition:transform 1.8s cubic-bezier(.15,.85,.25,1)}
+.spinner .wl{position:absolute;left:50%;top:0;width:0;height:50%;transform-origin:50% 100%}
+.spinner .wl b{position:absolute;left:-1.4rem;top:.55rem;width:2.8rem;text-align:center;font-family:var(--hand);font-size:1.7rem;font-weight:400;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.spinner .hub{position:absolute;top:50%;left:50%;width:2.4rem;height:2.4rem;margin:-1.2rem 0 0 -1.2rem;border-radius:50%;background:#FBF6EA;box-shadow:0 .1rem .3rem rgba(0,0,0,.35)}
+.spinner:after{content:"";position:absolute;top:-.7rem;left:50%;margin-left:-.7rem;border-left:.7rem solid transparent;border-right:.7rem solid transparent;border-top:1.5rem solid #33302B;filter:drop-shadow(0 .1rem .1rem rgba(0,0,0,.4))}
+.race{flex:1;display:flex;gap:1rem;min-height:0}
+.rboard{flex:1;position:relative;display:grid;gap:.25rem;padding:.45rem;min-height:0;border-radius:1rem;background:#3E684E url(felt.png);border:.55rem solid #7A5230;box-shadow:inset 0 0 1rem rgba(0,0,0,.3),0 .3rem .8rem rgba(40,20,5,.35)}
+.rc{position:relative;border-radius:.45rem;background-image:url(paper.png);background-blend-mode:multiply;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;box-shadow:0 .08rem .15rem rgba(0,0,0,.25)}
+.rc .n{position:absolute;left:.2rem;top:.05rem;font-size:.7rem;font-weight:700;color:rgba(0,0,0,.45)}
+.rc .m{font-size:1.5rem}
+.rc .toks{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.05rem;z-index:3}
+.tk{width:1.7rem;height:1.7rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.05rem;border:.15rem solid #fff;box-shadow:0 .12rem .25rem rgba(0,0,0,.45)}
+.tk.big{width:2.5rem;height:2.5rem;font-size:1.5rem}
+.rsvg{position:absolute;top:0;left:0;pointer-events:none;z-index:2}
+.rside{width:16rem;flex:none;display:flex;flex-direction:column;gap:.7rem;align-items:stretch;text-align:center}
+.startbox{background:var(--paper);border-radius:1rem;padding:.5rem;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center;align-items:center;min-height:3.2rem}
+.blob{display:inline-block;width:3.2rem;height:3.2rem;border-radius:50%;margin:.2rem;box-shadow:inset 0 -.3rem 0 rgba(0,0,0,.18)}
+.drawcard{width:9rem;height:12rem;margin:0 auto;border-radius:.9rem;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;border:0;cursor:pointer;font-family:var(--hand);font-size:1.3rem}
+.drawcard.back{background-color:#C2557A;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 .35rem,transparent .35rem 1rem),repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 .35rem,transparent .35rem 1rem);box-shadow:inset 0 0 0 .4rem #FBF6EA,var(--shadow);color:#fff}
+.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;padding:.6rem;border-radius:1.1rem;background:#2E5E8C;box-shadow:0 .5rem 1.2rem rgba(20,20,40,.4),inset 0 -.4rem 0 rgba(0,0,0,.2);flex:none}
+.c4col{display:grid;grid-template-rows:repeat(6,1fr);gap:.4rem;border:0;background:none;padding:0;cursor:pointer;border-radius:.6rem}
+.c4col:active{background:rgba(255,255,255,.12)}
+.hole{border-radius:50%;background:#1D3E5E;box-shadow:inset 0 .25rem .4rem rgba(0,0,0,.45);position:relative;overflow:visible}
+.disc{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;box-shadow:inset 0 -.3rem 0 rgba(0,0,0,.22),inset 0 .2rem .2rem rgba(255,255,255,.3);transition:transform .35s cubic-bezier(.4,1.4,.6,1)}
+.disc.win{box-shadow:0 0 0 .3rem #fff,inset 0 -.3rem 0 rgba(0,0,0,.22)}
+.orch{flex:1;display:flex;gap:1rem;min-height:0}
+.trees{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;min-height:0}
+.tree{background:var(--paper);border-radius:1.2rem;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.6rem;gap:.3rem}
+.tree .top{font-size:3.4rem;line-height:1}
+.tree .fr{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center}
+.fruit{font-size:2.4rem;width:3.6rem;height:3.6rem;border:0;border-radius:50%;background:rgba(95,160,82,.18);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fruit.on{box-shadow:0 0 0 .3rem var(--gold);background:rgba(217,161,50,.25);animation:bob 1.2s ease-in-out infinite}
+.fruit.gone{visibility:hidden}
+.birdpath{display:flex;gap:.3rem;justify-content:center;align-items:center;background:var(--paper);border-radius:1rem;padding:.5rem;box-shadow:var(--shadow)}
+.birdpath span{width:2.3rem;height:2.3rem;border-radius:.5rem;background:rgba(120,90,60,.15);display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+@media (max-aspect-ratio:1/1){.race,.orch{flex-direction:column}.rside{width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center}.rboard{min-height:24rem}}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -299,7 +338,7 @@ h1{font-size:2.5rem!important} .topbar h2{font-size:2rem} .tile h3{font-size:1.7
 <script>
 (function () {
 'use strict';
-var VERSION = '0.2.1';
+var VERSION = '0.3.0';
 
 /* ================= utilities ================= */
 function h(tag, props) {
@@ -345,7 +384,7 @@ var DEFAULTS = {
   present: ['p1', 'p2', 'p3', 'p4'],
   sessionMinutes: 20, breakMinutes: 60, sound: true, speech: true, tableMode: false,
   season: 'auto',
-  games: { quest: true, build: true, story: true, double: true, memory: true, checkers: true, scorepad: true }
+  games: { quest: true, trail: true, ladders: true, orchard: true, build: true, story: true, double: true, memory: true, four: true, checkers: true, scorepad: true }
 };
 var S;
 function loadSettings() {
@@ -688,6 +727,12 @@ var App = {
 var GAMES = [
   { id: 'quest', title: 'Family Quest', icon: '🗺️', color: '#C9694A', ages: 'All ages', mins: '15–20 min',
     blurb: 'A team board game. Roll, travel, and do real-world challenges sized for each player.', start: startQuest },
+  { id: 'trail', title: 'Sweet Trail', icon: '🍭', color: '#C2557A', ages: '2–6', mins: '10–15 min',
+    blurb: 'Draw a color card and hop along the candy trail to the Cake Castle. No reading needed.', start: startTrail },
+  { id: 'ladders', title: 'Ladders & Slides', icon: '🪜', color: '#7A5230', ages: '3+', mins: '10–20 min',
+    blurb: 'Spin and climb! Good deeds climb ladders; oops-moments slide you down.', start: startLadders },
+  { id: 'orchard', title: 'Orchard Race', icon: '🧺', color: '#5FA052', ages: '1–5', mins: '5–10 min',
+    blurb: 'Team game for little ones: pick all the fruit before the hungry bird arrives.', start: startOrchard },
   { id: 'build', title: 'Build It!', icon: '🧱', color: '#D9A132', ages: 'All ages', mins: '5–15 min',
     blurb: 'LEGO, Magna-Tiles or blocks. Get a challenge, then the screen rests while you build.', start: startBuild },
   { id: 'story', title: 'Story Order', icon: '📜', color: '#8A5A83', ages: '2–8', mins: '5–10 min',
@@ -696,6 +741,8 @@ var GAMES = [
     blurb: 'Take turns finding pairs. The whole team wins together.', start: startMemory },
   { id: 'double', title: 'Don’t Double!', icon: '🃏', color: '#2E5E8C', ages: '4+', mins: '10–20 min',
     blurb: 'Flip cards, add up points, and stop before you flip a number twice. A push-your-luck card game.', start: startDouble },
+  { id: 'four', title: 'Four in a Row', icon: '🔴', color: '#2E5E8C', ages: '4+', mins: '5–10 min',
+    blurb: 'Drop discs and get four in a row before your opponent does.', start: startFour },
   { id: 'checkers', title: 'Checkers', icon: '⚪', color: '#4F7A5A', ages: '5+', mins: '10–20 min',
     blurb: 'The classic, with move hints. Sit across from each other.', start: startCheckers },
   { id: 'scorepad', title: 'Score Pad', icon: '📝', color: '#7A5230', ages: 'Grown-up helper', mins: 'Any game',
@@ -1633,6 +1680,342 @@ function startScorePad(ctx) {
         h('div', { style: 'font-size:1.5rem;font-weight:700' }, winners.map(function (w) { return w.emoji + ' ' + w.name; }).join(' & ') + ' won with ' + lead + ' points!'));
     }
     draw();
+  }
+  setup();
+}
+
+/* ================= shared: spinner + race-board helpers (v0.3) ================= */
+function makeSpinner(faces, onResult) {
+  var n = faces.length, step = 360 / n, rot = 0, busy = false, enabled = true;
+  var stops = faces.map(function (f, i) { return f.color + ' ' + (i * step) + 'deg ' + ((i + 1) * step) + 'deg'; }).join(',');
+  var wheel = h('div', { class: 'wheel', style: 'background:conic-gradient(' + stops + ')' },
+    faces.map(function (f, i) { var a = (i + 0.5) * step; return h('span', { class: 'wl', style: 'transform:rotate(' + a + 'deg)' }, h('b', { style: 'transform:rotate(' + (-a) + 'deg)' }, f.label)); }));
+  var el = h('button', { class: 'spinner', 'aria-label': 'Spin' }, wheel, h('span', { class: 'hub' }));
+  function spin() {
+    if (busy || !enabled) return; busy = true;
+    var k = rand(n), a = (k + 0.2 + Math.random() * 0.6) * step, cur = ((rot % 360) + 360) % 360;
+    rot += 360 * 4 + (((360 - a) - cur) + 720) % 360;
+    wheel.style.transform = 'rotate(' + rot + 'deg)';
+    var ticks = 0, iv = setInterval(function () { beep('clack'); if (++ticks > 8) clearInterval(iv); }, 150);
+    setTimeout(function () { busy = false; onResult(faces[k], k); }, 1900);
+  }
+  el.addEventListener('click', spin);
+  return { el: el, spin: spin, enable: function (v) { enabled = v; el.style.opacity = v ? 1 : .55; } };
+}
+function serpPos(i, cols, rows) { var r = Math.floor(i / cols), c = r % 2 === 0 ? i % cols : cols - 1 - (i % cols); return { row: rows - r, col: c + 1 }; }
+function tokenEl(p, big) { return h('span', { class: 'tk' + (big ? ' big' : ''), style: 'background:' + p.color, title: p.name }, p.emoji); }
+var RIBBONS = ['🥇', '🥈', '🥉', '🎗️', '🎗️', '🎗️', '🎗️', '🎗️'];
+function raceRecap(players, order) {
+  return h('div', { class: 'row', style: 'justify-content:center' }, order.map(function (i, k) {
+    var p = players[i]; return h('span', { class: 'pchip', style: '--pc:' + p.color + ';cursor:default' }, h('span', { class: 'av' }, p.emoji), RIBBONS[k] + ' ' + p.name);
+  }));
+}
+function raceSetup(ctx, intro, extra, cfg, start) {
+  ctx.el.innerHTML = '';
+  add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+    h('p', { style: 'font-size:1.2rem;margin:.2rem 0 0' }, intro), extra,
+    h('h3', null, 'How does it end?'),
+    h('div', { class: 'row' }, [[true, '🤝 Play until everyone finishes'], [false, '🏁 First one there wins']].map(function (o) {
+      return h('button', { class: 'chip' + (cfg.all === o[0] ? ' on' : ''), onclick: function () { cfg.all = o[0]; raceSetup(ctx, intro, extra, cfg, start); } }, o[1]); })),
+    h('p', { class: 'muted' }, 'Playing: ' + ctx.players.map(function (p) { return p.emoji + ' ' + p.name; }).join(', ') + (ctx.players.some(function (p) { return p.tier === 'little'; }) ? ' — little ones play with a helper.' : '')),
+    h('button', { class: 'btn big', style: 'margin-top:.6rem', onclick: start }, '▶ Let’s play')));
+}
+
+/* ================= GAME 8: Ladders & Slides (classic snakes-and-ladders mechanic, original board) ================= */
+var LS = {
+  50: { ladders: { 3: 14, 9: 27, 20: 38, 31: 42, 36: 45 }, slides: { 47: 29, 40: 22, 33: 12, 24: 7, 18: 5 } },
+  100: { ladders: { 4: 25, 9: 31, 21: 42, 28: 56, 36: 57, 51: 72, 63: 81, 71: 92, 80: 99 }, slides: { 16: 6, 26: 8, 47: 24, 49: 30, 62: 19, 64: 44, 87: 54, 93: 73, 98: 78 } },
+  good: ['shared a toy', 'helped clean up', 'said “thank you”', 'waited patiently', 'helped a sibling', 'told the truth', 'prayed for a friend', 'helped make dinner', 'gave a hug to someone sad'],
+  oops: ['grabbed a toy without asking', 'left a big mess', 'didn’t listen the first time', 'got grumpy', 'interrupted', 'forgot to share', 'ran inside the house', 'forgot to say sorry', 'teased someone']
+};
+function startLadders(ctx) {
+  var players = ctx.players, cfg = { size: 50, all: true };
+  function setup() {
+    var sizes = h('div', null, h('h3', null, 'Board size'), h('div', { class: 'row' }, [[50, 'Short · 50 squares'], [100, 'Classic · 100 squares']].map(function (o) {
+      return h('button', { class: 'chip' + (cfg.size === o[0] ? ' on' : ''), onclick: function () { cfg.size = o[0]; setup(); } }, o[1]); })));
+    raceSetup(ctx, 'Spin and move. Land at the bottom of a ladder for a good deed and climb up! Land at the top of a slide for an “oops” and slide down. First to the top square wins — or play until everyone gets there.', sizes, cfg, play);
+  }
+  function play() {
+    var N = cfg.size, cols = 10, rows = N / 10, map = LS[N];
+    var pos = players.map(function () { return 0; }), order = [], turn = 0, busy = false;
+    ctx.el.innerHTML = '';
+    var board = h('div', { class: 'rboard', style: 'grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(' + rows + ',minmax(0,1fr))' });
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'rsvg'); board.appendChild(svg);
+    var cells = [null], tints = ['#FFF6E3', '#F6E6BF', '#E8D8E5', '#D7E7D9', '#D5E4F1'];
+    for (var i = 1; i <= N; i++) {
+      var sp = serpPos(i - 1, cols, rows);
+      var mark = map.ladders[i] ? '🪜' : map.slides[i] ? '🛝' : i === N ? '🏁' : '';
+      var cell = h('div', { class: 'rc', style: 'grid-row:' + sp.row + ';grid-column:' + sp.col + ';background-color:' + tints[(i * 7) % tints.length] },
+        h('span', { class: 'n' }, i), mark ? h('span', { class: 'm' }, mark) : null, h('div', { class: 'toks' }));
+      cells.push(cell); board.appendChild(cell);
+    }
+    var turnBox = h('div', { class: 'turn' }), startBox = h('div', { class: 'startbox' });
+    var spinner = makeSpinner([1, 2, 3, 4, 5, 6].map(function (v, k) { return { label: String(v), value: v, color: ['#C9694A', '#D9A132', '#5FA052', '#4F86B5', '#8A5A83', '#C96F84'][k] }; }), onSpin);
+    add(ctx.el, h('div', { class: 'race' }, board, h('div', { class: 'rside' }, turnBox, spinner.el, h('div', { class: 'muted', style: 'font-weight:700' }, 'Waiting at the start'), startBox)));
+    function center(n) { var b = board.getBoundingClientRect(), r = cells[n].getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; }
+    function line(x1, y1, x2, y2, col, w) { var l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); [['x1', x1], ['y1', y1], ['x2', x2], ['y2', y2], ['stroke', col], ['stroke-width', w], ['stroke-linecap', 'round']].forEach(function (a) { l.setAttribute(a[0], a[1]); }); svg.appendChild(l); }
+    function links() {
+      svg.innerHTML = ''; svg.setAttribute('width', board.clientWidth); svg.setAttribute('height', board.clientHeight);
+      Object.keys(map.ladders).forEach(function (a) {
+        var p = center(+a), q = center(map.ladders[a]), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.sqrt(dx * dx + dy * dy), nx = -dy / L * 7, ny = dx / L * 7;
+        line(p[0] + nx, p[1] + ny, q[0] + nx, q[1] + ny, '#8A5A34', 4); line(p[0] - nx, p[1] - ny, q[0] - nx, q[1] - ny, '#8A5A34', 4);
+        for (var t = 14; t < L - 6; t += 16) { var x = p[0] + dx * t / L, y = p[1] + dy * t / L; line(x + nx, y + ny, x - nx, y - ny, '#A9784C', 3); }
+      });
+      Object.keys(map.slides).forEach(function (a) {
+        var p = center(+a), q = center(map.slides[a]), mx = (p[0] + q[0]) / 2 + (q[1] - p[1]) * 0.25, my = (p[1] + q[1]) / 2 - (q[0] - p[0]) * 0.25;
+        ['rgba(201,105,74,.85)', 'rgba(255,214,180,.9)'].forEach(function (col, k) {
+          var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', 'M' + p[0] + ',' + p[1] + ' Q' + mx + ',' + my + ' ' + q[0] + ',' + q[1]);
+          path.setAttribute('fill', 'none'); path.setAttribute('stroke', col); path.setAttribute('stroke-width', k ? 3 : 11); path.setAttribute('stroke-linecap', 'round');
+          svg.appendChild(path);
+        });
+      });
+    }
+    window.addEventListener('resize', links); ctx.onLeave(function () { window.removeEventListener('resize', links); });
+    requestAnimationFrame(function () { requestAnimationFrame(links); });
+    function draw() {
+      cells.forEach(function (c) { if (c) c.querySelector('.toks').innerHTML = ''; });
+      startBox.innerHTML = '';
+      players.forEach(function (p, i) { if (pos[i] === 0) startBox.appendChild(tokenEl(p, true)); else cells[pos[i]].querySelector('.toks').appendChild(tokenEl(p)); });
+      var p = players[turn]; turnBox.innerHTML = '';
+      add(turnBox, [h('div', { class: 'who-big' }, p.emoji), h('div', { class: 'nm', style: 'color:' + p.color }, p.name + '’s turn'),
+        h('div', { class: 'muted' }, p.tier === 'little' ? 'Spin with a helper!' : 'Tap the spinner!')]);
+      spinner.enable(!busy);
+    }
+    draw();
+    async function onSpin(face) {
+      busy = true; draw();
+      var i = turn, p = players[i], v = face.value;
+      if (p.tier !== 'big') say(String(v));
+      for (var s = 0; s < v && pos[i] < N; s++) { pos[i]++; beep('clack'); draw(); await wait(280); }
+      var to = map.ladders[pos[i]], down = map.slides[pos[i]];
+      if (to) { var g = pick(LS.good); toast('🪜 ' + p.name + ' ' + g + ' — climb up!', 3000); if (p.tier !== 'big') say(p.name + ' ' + g + '. Climb up!'); await wait(1300); pos[i] = to; beep('good'); draw(); await wait(500); }
+      else if (down) { var o = pick(LS.oops); toast('🛝 Oops — ' + o + '. Slide down!', 3000); if (p.tier !== 'big') say('Oops! ' + o + '. Slide down!'); await wait(1300); pos[i] = down; beep('soft'); draw(); await wait(500); }
+      if (pos[i] >= N && order.indexOf(i) < 0) {
+        order.push(i); beep('done'); toast(RIBBONS[order.length - 1] + ' ' + p.name + ' reached the top!', 3000); await wait(1200);
+        if (!cfg.all || order.length === players.length) {
+          players.forEach(function (_, j) { if (order.indexOf(j) < 0) order.push(j); });
+          return ctx.finish('Do one of the ladder good deeds for real today — who can you help or share with?', raceRecap(players, order));
+        }
+      }
+      do { turn = (turn + 1) % players.length; } while (order.indexOf(turn) >= 0);
+      busy = false; draw();
+    }
+  }
+  setup();
+}
+
+/* ================= GAME 9: Sweet Trail (color-card trail race, original board) ================= */
+var ST_COLORS = [{ n: 'Red', c: '#D9534F' }, { n: 'Orange', c: '#E8883A' }, { n: 'Yellow', c: '#E9C23B' }, { n: 'Green', c: '#5FA052' }, { n: 'Blue', c: '#4F86B5' }, { n: 'Purple', c: '#8A5A83' }];
+var ST_MARKS = [{ at: 8, e: '🍪', n: 'Cookie Cottage' }, { at: 19, e: '🧁', n: 'Cupcake Hill' }, { at: 31, e: '🍭', n: 'Lollipop Woods' }, { at: 43, e: '☕', n: 'Cocoa Creek' }, { at: 52, e: '🍯', n: 'Honey Hollow' }];
+function startTrail(ctx) {
+  var players = ctx.players, cfg = { all: true };
+  function setup() { raceSetup(ctx, 'Draw a card and move to the next square of that color. Two dots? Move twice! A picture card sends you straight to that place on the trail. Get to the Cake Castle!', null, cfg, play); }
+  function play() {
+    var COLS = 12, ROWS = 5, END = COLS * ROWS - 1;
+    var colorOf = [], k = 0;
+    for (var i = 0; i <= END; i++) {
+      var mk = ST_MARKS.filter(function (m) { return m.at === i; })[0];
+      colorOf.push(i === 0 || i === END || mk ? null : (k++ % 6));
+    }
+    function newDeck() { var d = []; ST_COLORS.forEach(function (_, c) { for (var j = 0; j < 6; j++) d.push({ c: c, x: 1 }); for (j = 0; j < 3; j++) d.push({ c: c, x: 2 }); }); ST_MARKS.forEach(function (m) { d.push({ m: m }); }); return shuffle(d); }
+    var deck = newDeck(), pos = players.map(function () { return 0; }), order = [], turn = 0, busy = false;
+    ctx.el.innerHTML = '';
+    var board = h('div', { class: 'rboard', style: 'grid-template-columns:repeat(' + COLS + ',minmax(0,1fr));grid-template-rows:repeat(' + ROWS + ',minmax(0,1fr));background-color:#6FA36A' });
+    var cells = [];
+    for (i = 0; i <= END; i++) {
+      var sp = serpPos(i, COLS, ROWS), mk2 = ST_MARKS.filter(function (m) { return m.at === i; })[0];
+      var bg = i === 0 ? '#FFF6E3' : i === END ? '#FFE7A3' : mk2 ? '#F6C9D6' : ST_COLORS[colorOf[i]].c;
+      var cell = h('div', { class: 'rc', style: 'grid-row:' + sp.row + ';grid-column:' + sp.col + ';background-color:' + bg + (i === END ? ';box-shadow:0 0 0 .2rem #E0B44C' : '') },
+        i === 0 ? h('span', { class: 'm' }, '🏡') : i === END ? h('span', { class: 'm' }, '🏰') : mk2 ? h('span', { class: 'm' }, mk2.e) : null, h('div', { class: 'toks' }));
+      cells.push(cell); board.appendChild(cell);
+    }
+    var turnBox = h('div', { class: 'turn' }), cardBox = h('div'), startBox = h('div', { class: 'startbox' });
+    add(ctx.el, h('div', { class: 'race' }, board, h('div', { class: 'rside' }, turnBox, cardBox, h('div', { class: 'muted', style: 'font-weight:700' }, '🏡 Waiting at home'), startBox, h('div', { class: 'muted', style: 'font-size:.95rem' }, 'Cake Castle 🏰 is the finish!'))));
+    function back() { cardBox.innerHTML = ''; add(cardBox, h('button', { class: 'drawcard back', onclick: drawCard, disabled: busy }, h('span', { style: 'font-size:2.6rem' }, '🍬'), 'Tap to draw')); }
+    function draw() {
+      cells.forEach(function (c) { c.querySelector('.toks').innerHTML = ''; });
+      startBox.innerHTML = ''; players.forEach(function (p, i) { if (pos[i] === 0) startBox.appendChild(tokenEl(p, true)); else cells[pos[i]].querySelector('.toks').appendChild(tokenEl(p)); });
+      var p = players[turn]; turnBox.innerHTML = '';
+      add(turnBox, [h('div', { class: 'who-big' }, p.emoji), h('div', { class: 'nm', style: 'color:' + p.color }, p.name + '’s turn'), h('div', { class: 'muted' }, p.tier === 'little' ? 'Draw with a helper!' : 'Draw a card!')]);
+    }
+    draw(); back();
+    async function drawCard() {
+      if (busy) return; busy = true;
+      if (!deck.length) deck = newDeck();
+      var c = deck.pop(), i = turn, p = players[i], target, words;
+      cardBox.innerHTML = '';
+      if (c.m) { add(cardBox, h('div', { class: 'drawcard flipin' }, h('span', { style: 'font-size:4rem' }, c.m.e), c.m.n)); words = c.m.n + '!'; }
+      else { var col = ST_COLORS[c.c]; add(cardBox, h('div', { class: 'drawcard flipin' }, h('div', null, rep('x', c.x).split(' ').map(function () { return h('span', { class: 'blob', style: 'background:' + col.c }); })), (c.x === 2 ? 'Double ' : '') + col.n)); words = (c.x === 2 ? 'Double ' : '') + col.n + '!'; }
+      beep('flip'); say(words); await wait(1100);
+      if (c.m) {
+        target = c.m.at;
+        if (target < pos[i]) { toast('Back to ' + c.m.n + ' ' + c.m.e + ' — what a treat!', 2600); await wait(600); pos[i] = target; beep('soft'); draw(); }
+        else { var dl = Math.min(200, 2600 / (target - pos[i])); while (pos[i] < target) { pos[i]++; beep('clack'); draw(); await wait(dl); } }
+      } else {
+        for (var hop = 0; hop < c.x && pos[i] < END; hop++) {
+          var j = Math.min(END, pos[i] + 1); while (j < END && colorOf[j] !== c.c) j++;
+          while (pos[i] < j) { pos[i]++; beep('clack'); draw(); await wait(170); }
+        }
+      }
+      await wait(300);
+      if (pos[i] >= END && order.indexOf(i) < 0) {
+        order.push(i); beep('done'); toast(RIBBONS[order.length - 1] + ' ' + p.name + ' made it to the Cake Castle!', 3000); say(p.name + ' made it to the castle!'); await wait(1300);
+        if (!cfg.all || order.length === players.length) {
+          players.forEach(function (_, j2) { if (order.indexOf(j2) < 0) order.push(j2); });
+          return ctx.finish('Make a real rainbow trail across the floor with colored paper, pillows or blocks — then hop along it, naming each color!', raceRecap(players, order));
+        }
+      }
+      do { turn = (turn + 1) % players.length; } while (order.indexOf(turn) >= 0);
+      busy = false; draw(); back();
+    }
+  }
+  setup();
+}
+
+/* ================= GAME 10: Four in a Row ================= */
+function startFour(ctx) {
+  var grown = { id: 'grown', name: 'Grown-up', emoji: '🧑', color: '#33302B', age: 30, tier: 'big' };
+  var choices = ctx.players.concat([grown]), seat = [choices[0], choices[1] || grown];
+  var DISC = ['#C9694A', '#E9C23B'];
+  function setup() {
+    ctx.el.innerHTML = '';
+    function picker(si) { return h('div', { class: 'row' }, choices.map(function (p) { return h('button', { class: 'pchip' + (seat[si].id === p.id ? ' sel' : ''), style: '--pc:' + p.color, onclick: function () { seat[si] = p; setup(); } }, h('span', { class: 'av' }, p.emoji), p.name); })); }
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('p', { style: 'font-size:1.2rem;margin:.2rem 0 0' }, 'Take turns dropping discs. First to get four in a row — across, up and down, or slanted — wins!'),
+      h('h3', null, '🟠 Orange discs (goes first)'), picker(0), h('h3', null, '🟡 Yellow discs'), picker(1),
+      h('button', { class: 'btn big', style: 'margin-top:1rem', disabled: seat[0].id === seat[1].id, onclick: play }, '▶ Start')));
+  }
+  function play() {
+    var R = 6, C = 7, g = [], side = 0, over = false, hist = [];
+    for (var r = 0; r < R; r++) { g.push([]); for (var c = 0; c < C; c++) g[r].push(-1); }
+    ctx.el.innerHTML = '';
+    var board = h('div', { class: 'c4' }), holes = [];
+    for (c = 0; c < C; c++) (function (c) {
+      var col = h('button', { class: 'c4col', 'aria-label': 'Column ' + (c + 1), onclick: function () { drop(c); } });
+      holes.push([]);
+      for (var r2 = 0; r2 < R; r2++) { var ho = h('div', { class: 'hole' }); holes[c].push(ho); col.appendChild(ho); }
+      board.appendChild(col);
+    })(c);
+    var pL = h('div', { class: 'cpanel' }), pR = h('div', { class: 'cpanel' });
+    var undoBtn = h('button', { class: 'btn ghost', onclick: function () { if (!hist.length || over) return; var m = hist.pop(); g[m[0]][m[1]] = -1; holes[m[1]][m[0]].innerHTML = ''; side = 1 - side; panels(); } }, '↶ Undo');
+    ctx.bar.innerHTML = ''; add(ctx.bar, undoBtn);
+    add(ctx.el, h('div', { class: 'ck' }, pL, board, pR));
+    function size() {
+      var land = window.innerWidth > window.innerHeight;
+      var W = ctx.el.clientWidth - (land ? 2 * (pL.offsetWidth + 30) : 0), H = ctx.el.clientHeight - (land ? 0 : pL.offsetHeight + pR.offsetHeight + 40);
+      var cell = Math.max(32, Math.floor(Math.min(W / C, H / R * 0.98) - 10));
+      board.style.gridTemplateColumns = 'repeat(7,' + cell + 'px)';
+      holes.forEach(function (col) { col.forEach(function (ho) { ho.style.width = ho.style.height = cell + 'px'; }); });
+    }
+    window.addEventListener('resize', size); ctx.onLeave(function () { window.removeEventListener('resize', size); });
+    function panels() {
+      [pL, pR].forEach(function (el, si) {
+        var p = seat[si]; el.className = 'cpanel' + (side === si && !over ? ' active' : ''); el.innerHTML = '';
+        add(el, [h('div', { class: 'who-big' }, p.emoji), h('div', { style: 'font-weight:800;font-size:1.3rem;color:' + p.color }, p.name),
+          h('div', { style: 'width:2.4rem;height:2.4rem;border-radius:50%;margin:.4rem auto;background:' + DISC[si] + ';box-shadow:inset 0 -.25rem 0 rgba(0,0,0,.2)' }),
+          side === si && !over ? h('div', { style: 'font-weight:800' }, 'Your turn — tap a column') : null]);
+      });
+    }
+    function drop(c) {
+      if (over) return;
+      var r = -1; for (var rr = R - 1; rr >= 0; rr--) if (g[rr][c] < 0) { r = rr; break; }
+      if (r < 0) { toast('That column is full!'); return; }
+      g[r][c] = side; hist.push([r, c]);
+      var d = h('div', { class: 'disc', style: 'background:' + DISC[side] + ';transform:translateY(-' + (r + 1) * 110 + '%)' });
+      holes[c][r].appendChild(d);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { d.style.transform = 'none'; }); });
+      beep('clack');
+      var line = winLine(r, c, side);
+      if (line) {
+        over = true; panels();
+        setTimeout(function () { line.forEach(function (q) { holes[q[1]][q[0]].firstChild.classList.add('win'); }); beep('done'); }, 400);
+        var w = seat[side], l = seat[1 - side];
+        setTimeout(function () { ctx.finish('Shake hands! Then build a real tower of four with blocks — can you make four towers in a row?', h('div', { style: 'font-size:1.6rem;font-weight:800' }, w.emoji + ' ' + w.name + ' got four in a row — great game, ' + l.name + '!')); }, 2200);
+        return;
+      }
+      if (hist.length === R * C) { over = true; setTimeout(function () { ctx.finish('Shake hands — the board filled up! Try a rematch another day.', h('div', { style: 'font-size:1.6rem;font-weight:800' }, '🤝 A tie!')); }, 900); return; }
+      side = 1 - side; panels();
+    }
+    function winLine(r, c, s) {
+      var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+      for (var k = 0; k < 4; k++) {
+        var line = [[r, c]], d = dirs[k];
+        [1, -1].forEach(function (sg) { var rr = r + d[0] * sg, cc = c + d[1] * sg; while (rr >= 0 && rr < R && cc >= 0 && cc < C && g[rr][cc] === s) { line.push([rr, cc]); rr += d[0] * sg; cc += d[1] * sg; } });
+        if (line.length >= 4) return line;
+      }
+      return null;
+    }
+    panels(); requestAnimationFrame(size);
+  }
+  setup();
+}
+
+/* ================= GAME 11: Orchard Race (cooperative, for the littlest players) ================= */
+var ORCHARD = [{ e: '🍎', n: 'apple', c: '#D9534F' }, { e: '🍐', n: 'pear', c: '#9BBF4A' }, { e: '🍒', n: 'cherry', c: '#B23A48' }, { e: '🍊', n: 'orange', c: '#E8883A' }];
+function startOrchard(ctx) {
+  var players = ctx.players, youngest = players.reduce(function (m, p) { return Math.min(m, p.age); }, 99);
+  var cfg = { per: youngest <= 3 ? 3 : 4, bird: youngest <= 3 ? 6 : 5 };
+  function setup() {
+    ctx.el.innerHTML = '';
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('p', { style: 'font-size:1.2rem;margin:.2rem 0 0' }, 'Everyone is on the same team! Spin and pick that fruit into the basket. Spin the basket? Pick any fruit you like. Spin the bird? The hungry bird hops closer. Pick all the fruit before the bird reaches the orchard!'),
+      h('h3', null, 'How hard?'),
+      h('div', { class: 'row' }, [[3, 6, '🌱 Little · 3 fruits per tree'], [4, 5, '🌳 Classic · 4 fruits per tree'], [5, 5, '🍂 Tricky · 5 fruits, faster bird']].map(function (o) {
+        return h('button', { class: 'chip' + (cfg.per === o[0] && cfg.bird === o[1] ? ' on' : ''), onclick: function () { cfg.per = o[0]; cfg.bird = o[1]; setup(); } }, o[2]); })),
+      h('p', { class: 'muted' }, 'Team: ' + players.map(function (p) { return p.emoji + ' ' + p.name; }).join(', ')),
+      h('button', { class: 'btn big', style: 'margin-top:.6rem', onclick: play }, '🧺 Go to the orchard')));
+  }
+  function play() {
+    var left = ORCHARD.map(function () { return cfg.per; }), basket = [], bird = 0, turn = 0, want = null, busy = false;
+    ctx.el.innerHTML = '';
+    var trees = h('div', { class: 'trees' }), turnBox = h('div', { class: 'turn' }), path = h('div', { class: 'birdpath' }), basketBox = h('div', { class: 'basket' });
+    var faces = ORCHARD.map(function (f, i) { return { label: f.e, kind: 'fruit', i: i, color: f.c }; }).concat([{ label: '🧺', kind: 'any', color: '#B88A1E' }, { label: '🐦', kind: 'bird', color: '#4F86B5' }]);
+    var spinner = makeSpinner(faces, onSpin);
+    add(ctx.el, h('div', { class: 'orch' }, h('div', { style: 'flex:1;display:flex;flex-direction:column;gap:.8rem;min-height:0' }, path, trees),
+      h('div', { class: 'rside' }, turnBox, spinner.el, h('div', { class: 'muted', style: 'font-weight:700' }, 'Our basket'), basketBox)));
+    function total() { return left.reduce(function (a, b) { return a + b; }, 0); }
+    function draw() {
+      path.innerHTML = '';
+      for (var s = 0; s <= cfg.bird; s++) path.appendChild(h('span', null, s === bird ? '🐦' : s === cfg.bird ? '🌳' : ''));
+      trees.innerHTML = '';
+      ORCHARD.forEach(function (f, i) {
+        var fr = h('div', { class: 'fr' });
+        for (var k = 0; k < cfg.per; k++) (function (k) {
+          var has = k < left[i], on = has && want && (want.kind === 'any' || want.i === i);
+          fr.appendChild(h('button', { class: 'fruit' + (has ? '' : ' gone') + (on ? ' on' : ''), 'aria-label': f.n, onclick: function () { if (on) pickFruit(i); } }, f.e));
+        })(k);
+        trees.appendChild(h('div', { class: 'tree' }, h('div', { class: 'top' }, '🌳'), fr, h('div', { class: 'muted', style: 'font-weight:700' }, left[i] + ' left')));
+      });
+      basketBox.textContent = basket.length ? basket.join(' ') : '…';
+      var p = players[turn]; turnBox.innerHTML = '';
+      add(turnBox, [h('div', { class: 'who-big' }, p.emoji), h('div', { class: 'nm', style: 'color:' + p.color }, p.name + '’s turn'),
+        h('div', { class: 'muted' }, want ? (want.kind === 'any' ? 'Pick ANY fruit!' : 'Pick a ' + ORCHARD[want.i].e + '!') : (p.tier === 'little' ? 'Spin with a helper!' : 'Tap the spinner!'))]);
+      spinner.enable(!busy && !want);
+    }
+    draw();
+    function next() { want = null; turn = (turn + 1) % players.length; busy = false; draw(); }
+    function onSpin(face) {
+      busy = true;
+      if (face.kind === 'bird') {
+        bird++; beep('soft'); say('The bird hops closer!'); toast('🐦 The hungry bird hops closer!', 2200); draw();
+        if (bird >= cfg.bird) return setTimeout(function () { end(false); }, 1200);
+        return setTimeout(next, 900);
+      }
+      if (face.kind === 'fruit' && left[face.i] === 0) { toast('That tree is empty — nothing to pick this time!', 2400); say('That tree is empty!'); return setTimeout(next, 1400); }
+      want = face; busy = false; draw();
+      say(face.kind === 'any' ? 'Basket! Pick any fruit!' : 'Pick a ' + ORCHARD[face.i].n + '!');
+    }
+    function pickFruit(i) {
+      left[i]--; basket.push(ORCHARD[i].e); beep('good');
+      var n = basket.length; say(n + (n === 1 ? ' fruit' : ' fruits') + ' in the basket!');
+      if (!total()) { want = null; draw(); return setTimeout(function () { end(true); }, 900); }
+      next();
+    }
+    function end(won) {
+      ctx.finish(won ? 'Make a real fruit snack together — count the pieces as you share them out!' : 'Make a fruit snack together and save a piece for the birds outside!',
+        h('div', { style: 'font-size:1.5rem;font-weight:700' }, won ? '🧺 The team picked all ' + basket.length + ' fruits before the bird arrived!' : '🐦 The bird got there first — but the team picked ' + basket.length + ' fruits together!'));
+    }
   }
   setup();
 }
