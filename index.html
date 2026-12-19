@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Game Table">
+<meta name="theme-color" content="#FBF6EC">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Family Game Table</title>
+<link rel="preload" href="andika-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="claude:search" content="A touch-friendly family game table for a tablet: a cooperative board quest with real-world challenges, a building-challenge timer, Bible story sequencing, team memory match and checkers. Big tap targets, calm colors and a sunset bar that ends play sessions. Similar to a family board game night app.">
+<!--
+  Family Game Table — Mallare Family Hub module (prototype v0.1)
+  Single-file, dependency-free web app. Target: Safari 15 on iPad mini 4 (iPadOS 15.8),
+  scales to a 24–32" multitouch table. No network calls, no ads, no external links.
+  Family data (names, ages) lives ONLY in this device's localStorage — never in this file.
+-->
+<style>
+:root{
+  --bg:#FBF6EC; --bg2:#F3EBDA; --ink:#33302B; --muted:#7A7166; --card:#FFFDF8; --line:#E6DBC6;
+  --green:#4F7A5A; --terra:#C9694A; --gold:#D9A132; --sky:#4F86B5; --plum:#8A5A83; --rose:#C96F84; --night:#2B3646;
+  --shadow:0 .2rem .8rem rgba(80,60,30,.13);
+  --font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:calc(9px + .95vmin)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden}
+#app{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#screen{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+button{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.15}
+.btn{font-weight:700;font-size:1.15rem;border:0;border-radius:999px;padding:.8rem 1.5rem;min-height:3.3rem;min-width:3.3rem;
+  background:var(--green);color:#fff;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s}
+.btn:active{transform:scale(.95)}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.terra{background:var(--terra)} .btn.gold{background:var(--gold)} .btn.sky{background:var(--sky)} .btn.plum{background:var(--plum)}
+.btn.big{font-size:1.45rem;padding:1rem 2.2rem;min-height:4.2rem}
+.btn[disabled]{opacity:.45}
+.row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.center{display:flex;align-items:center;justify-content:center}
+.muted{color:var(--muted)}
+.topbar{display:flex;align-items:center;gap:1rem;padding:.8rem 1.4rem .4rem}
+.topbar h2{font-size:1.6rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.round{width:3.6rem;height:3.6rem;border-radius:50%;border:0;background:var(--card);box-shadow:var(--shadow);font-size:1.6rem;cursor:pointer;flex:none}
+.round:active{transform:scale(.93)}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;padding:.6rem 1.4rem 1rem}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+/* daylight (session) bar */
+#daylight{height:2.2rem;margin:0 1.6rem .5rem;position:relative;flex:none}
+#daylight .track{position:absolute;left:0;right:0;top:50%;height:.5rem;margin-top:-.25rem;border-radius:1rem;background:#EADFC8;overflow:hidden}
+#daylight .fill{position:absolute;left:0;top:0;bottom:0;border-radius:1rem;background:linear-gradient(90deg,#F2C14E,#E9965A);transition:width 1s}
+#daylight .sun{position:absolute;top:50%;font-size:1.6rem;transform:translate(-50%,-50%);transition:left 1s}
+#daylight .lbl{position:absolute;right:0;top:-.1rem;font-size:.8rem;color:var(--muted)}
+#daylight.low .fill{background:linear-gradient(90deg,#E9965A,#B5577A)}
+
+/* chips */
+.pchip{--pc:var(--green);display:inline-flex;align-items:center;gap:.5rem;padding:.35rem 1rem .35rem .35rem;border-radius:999px;background:var(--card);
+  border:3px solid var(--pc);font-weight:800;font-size:1.1rem;cursor:pointer;min-height:3.2rem}
+.pchip .av{width:2.4rem;height:2.4rem;border-radius:50%;background:var(--pc);display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+.pchip.off{opacity:.38;border-style:dashed}
+.pchip.sel{box-shadow:0 0 0 4px rgba(217,161,50,.45)}
+.chip{display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1.1rem;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);
+  font-weight:700;font-size:1.1rem;cursor:pointer;min-height:3.2rem;border:0}
+.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.tag{display:inline-block;padding:.15rem .6rem;border-radius:999px;background:var(--bg2);font-size:.85rem;font-weight:700;color:var(--muted)}
+
+/* home */
+.home-head{display:flex;align-items:flex-start;gap:1rem;padding:1.1rem 1.6rem .4rem}
+.home-head h1{font-size:2.1rem}
+.who{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:1rem;padding:.6rem 1.6rem 1rem}
+.tile{background:var(--card);border-radius:1.4rem;padding:1.1rem 1.2rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:.35rem;
+  min-height:10.5rem;border:0;text-align:left;cursor:pointer;position:relative;overflow:hidden}
+.tile:active{transform:scale(.97)}
+.tile .ic{font-size:3rem;line-height:1}
+.tile h3{font-size:1.4rem}
+.tile p{margin:0;color:var(--muted);font-size:1rem;flex:1}
+.tile .stripe{position:absolute;left:0;top:0;bottom:0;width:.5rem}
+.idea{margin:0 1.6rem 1rem;padding:.9rem 1.2rem;border-radius:1.2rem;background:#EEF3E8;color:#3E5E46;font-weight:700;font-size:1.05rem;display:flex;gap:.8rem;align-items:center}
+
+/* overlay / modal */
+.overlay{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(43,40,36,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:1.2rem;animation:fade .2s}
+.modal{background:var(--card);border-radius:1.6rem;padding:1.5rem 1.8rem;max-width:46rem;width:100%;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  box-shadow:0 1rem 3rem rgba(0,0,0,.25);text-align:center;animation:pop .22s}
+.modal h2{font-size:1.8rem;margin-bottom:.4rem}
+.modal .actions{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.2rem}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.8rem 1.4rem;border-radius:999px;font-weight:700;font-size:1.1rem;
+  z-index:80;box-shadow:var(--shadow);transition:opacity .3s;opacity:0;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+
+/* challenge card */
+.ccard .pill{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem 1rem;border-radius:999px;font-weight:800;font-size:1.1rem;color:#fff}
+.ccard .text{font-size:1.7rem;font-weight:700;line-height:1.3;margin:1rem 0 .4rem}
+.ccard .emo{font-size:2.4rem;letter-spacing:.2rem;margin:.4rem 0;line-height:1.3;word-break:break-word}
+.ccard .ans{font-size:1.4rem;font-weight:800;color:var(--green);margin-top:.6rem}
+.ccard .mirror{transform:rotate(180deg);opacity:.85;font-size:1.25rem;font-weight:700;border-bottom:2px dashed var(--line);padding-bottom:.8rem;margin-bottom:.8rem}
+
+/* quest */
+.quest{flex:1;display:flex;gap:1.2rem;min-height:0}
+.qboard{flex:1;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);gap:.55rem;min-height:0;padding:.7rem;border-radius:1.4rem;background:#EFE5D0}
+.sp{border-radius:1rem;display:flex;align-items:center;justify-content:center;font-size:2rem;position:relative;min-height:0;box-shadow:inset 0 -.25rem 0 rgba(0,0,0,.06)}
+.sp .n{position:absolute;left:.4rem;top:.2rem;font-size:.75rem;font-weight:800;color:rgba(0,0,0,.35)}
+.sp.here{box-shadow:0 0 0 .3rem var(--gold),inset 0 -.25rem 0 rgba(0,0,0,.06)}
+.sp .tok{position:absolute;right:-.3rem;top:-.5rem;font-size:2.2rem;filter:drop-shadow(0 .15rem .15rem rgba(0,0,0,.3));animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-.25rem)}}
+.qside{width:17rem;flex:none;display:flex;flex-direction:column;gap:1rem;align-items:stretch}
+.turn{background:var(--card);border-radius:1.3rem;padding:1rem;box-shadow:var(--shadow);text-align:center}
+.turn .who-big{font-size:3.4rem;line-height:1}
+.turn .nm{font-size:1.5rem;font-weight:800;margin-top:.2rem}
+.die{width:8rem;height:8rem;margin:0 auto;border-radius:1.6rem;background:#fff;border:0;box-shadow:0 .4rem 0 #D8CBB2,var(--shadow);cursor:pointer;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:1rem;gap:.2rem}
+.die:active{transform:translateY(.2rem);box-shadow:0 .2rem 0 #D8CBB2}
+.die i{display:block;width:1.3rem;height:1.3rem;border-radius:50%;margin:auto;background:transparent}
+.die i.on{background:var(--ink)}
+.die.rolling{animation:shake .5s}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;font-size:.85rem}
+.legend span{background:var(--card);border-radius:999px;padding:.2rem .6rem;font-weight:700}
+
+/* build timer */
+.calm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--night);color:#F4EBDD;border-radius:1.6rem;margin:0 1.4rem 1rem;gap:1rem;padding:1rem;text-align:center}
+.calm svg{width:13rem;height:13rem}
+.calm .big{font-size:3rem;font-weight:800}
+.bcard{background:var(--card);border-radius:1.4rem;padding:1.3rem 1.5rem;box-shadow:var(--shadow);text-align:center}
+.twists{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.7rem;margin-top:1rem;text-align:left}
+.twist{display:flex;gap:.7rem;align-items:center;background:var(--bg);border-radius:1rem;padding:.7rem .9rem;font-weight:700;font-size:1.1rem}
+.twist .av{width:2.6rem;height:2.6rem;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.setup h3{font-size:1.25rem;margin:1rem 0 .5rem}
+
+/* memory */
+.mem{flex:1;display:flex;gap:1rem;min-height:0}
+.mgrid-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.mgrid{display:grid;gap:.6rem}
+.mc{position:relative;-webkit-perspective:60rem;perspective:60rem;cursor:pointer}
+.mc .in{position:absolute;top:0;left:0;right:0;bottom:0;transition:transform .35s;-webkit-transform-style:preserve-3d;transform-style:preserve-3d}
+.mc.up .in{transform:rotateY(180deg)}
+.mc .f{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:1rem;display:flex;align-items:center;justify-content:center;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:var(--shadow)}
+.mc .back{background:var(--green);background-image:radial-gradient(circle at 30% 30%,rgba(255,255,255,.18) 0 18%,transparent 19%),radial-gradient(circle at 70% 70%,rgba(255,255,255,.12) 0 14%,transparent 15%)}
+.mc .front{background:var(--card);transform:rotateY(180deg)}
+.mc.got .front{box-shadow:0 0 0 .3rem var(--gold)}
+.mside{width:15rem;flex:none;display:flex;flex-direction:column;gap:1rem}
+.basket{background:var(--card);border-radius:1.2rem;padding:.8rem;box-shadow:var(--shadow);font-size:1.6rem;line-height:1.5;text-align:center;min-height:5rem}
+
+/* checkers */
+.ck{flex:1;display:flex;gap:1.2rem;align-items:center;justify-content:center;min-height:0}
+.cboard{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:1rem;overflow:hidden;box-shadow:0 0 0 .5rem #7A5A3C,var(--shadow);flex:none}
+.sq{display:flex;align-items:center;justify-content:center;position:relative}
+.sq.l{background:#F1E3C6} .sq.d{background:#A97C55}
+.sq.tgt::after{content:"";width:34%;height:34%;border-radius:50%;background:rgba(255,236,150,.85);box-shadow:0 0 0 .2rem rgba(255,255,255,.6)}
+.pc{width:80%;height:80%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;transition:transform .15s}
+.pc.s0{background:var(--terra);box-shadow:inset 0 -.35rem 0 rgba(0,0,0,.25),0 .15rem .3rem rgba(0,0,0,.35)}
+.pc.s1{background:#F7F1E4;box-shadow:inset 0 -.35rem 0 rgba(0,0,0,.18),0 .15rem .3rem rgba(0,0,0,.35)}
+.pc.can{box-shadow:0 0 0 .22rem rgba(255,236,150,.95),inset 0 -.35rem 0 rgba(0,0,0,.2)}
+.pc.sel{transform:scale(1.12);box-shadow:0 0 0 .3rem #fff,inset 0 -.35rem 0 rgba(0,0,0,.2)}
+.cpanel{width:13rem;flex:none;background:var(--card);border-radius:1.3rem;padding:1rem;box-shadow:var(--shadow);text-align:center;opacity:.55;transition:opacity .3s}
+.cpanel.active{opacity:1;box-shadow:0 0 0 .3rem var(--gold),var(--shadow)}
+.cpanel .who-big{font-size:3rem;line-height:1}
+.cpanel.flip{transform:rotate(180deg)}
+
+/* story order */
+.story{flex:1;display:flex;flex-direction:column;gap:1rem;min-height:0}
+.slots,.tray{display:flex;gap:.8rem;justify-content:center;flex-wrap:nowrap}
+.slot{flex:1;max-width:12rem;min-height:12rem;border-radius:1.2rem;border:3px dashed var(--line);display:flex;align-items:stretch;justify-content:center;position:relative;background:rgba(255,255,255,.4)}
+.slot .num{position:absolute;top:-.9rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;width:1.9rem;height:1.9rem;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:1rem;z-index:2}
+.scene{flex:1;max-width:12rem;min-height:12rem;background:var(--card);border-radius:1.2rem;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.8rem;gap:.5rem;cursor:pointer;border:0;text-align:center}
+.slot .scene{max-width:none;box-shadow:none}
+.scene .e{font-size:3.2rem;line-height:1}
+.scene .t{font-size:1rem;font-weight:700;line-height:1.25}
+.scene.ok{box-shadow:0 0 0 .3rem var(--green)}
+.scene.bad{animation:shake .45s}
+.scene.ghosted{visibility:hidden}
+
+/* rest */
+.rest{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.1rem;background:linear-gradient(#2B3646,#3E4A5E);color:#F4EBDD;padding:2rem}
+.rest .moon{font-size:7rem;animation:bob 4s ease-in-out infinite}
+.rest h1{font-size:2.6rem}
+.rest p{font-size:1.4rem;max-width:40rem;margin:0;line-height:1.4}
+
+/* parent */
+.form{display:grid;gap:1rem;max-width:56rem;margin:0 auto;width:100%}
+.panel{background:var(--card);border-radius:1.3rem;padding:1.1rem 1.3rem;box-shadow:var(--shadow)}
+.panel h3{font-size:1.25rem;margin-bottom:.7rem}
+.prow{display:flex;gap:.6rem;align-items:center;margin:.45rem 0;flex-wrap:wrap}
+.prow input[type=text]{font:inherit;font-size:16px;font-weight:700;padding:.6rem .9rem;border-radius:.8rem;border:2px solid var(--line);background:#fff;width:11rem;-webkit-user-select:text;user-select:text}
+select{font:inherit;font-size:16px;font-weight:700;padding:.55rem .7rem;border-radius:.8rem;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.emo-btn{font-size:1.6rem;width:3.2rem;height:3.2rem;border-radius:50%;border:2px solid var(--line);background:#fff;cursor:pointer}
+.gate-ring{width:9rem;height:9rem;margin:1rem auto;position:relative;border-radius:50%;background:var(--bg2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:2.4rem;touch-action:none}
+.gate-ring svg{position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg)}
+
+.finish{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1rem;padding:1rem}
+.finish .star{font-size:5rem}
+.finish .next{background:#EEF3E8;color:#2F4C37;border-radius:1.4rem;padding:1.2rem 1.6rem;font-size:1.5rem;font-weight:800;max-width:44rem;line-height:1.35}
+
+
+/* ================= TABLETOP SKIN (v0.2): wood table, play mat, paper cards ================= */
+@font-face{font-family:'Andika';src:url(andika-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Andika';src:url(andika-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Patrick Hand';src:url(patrick-hand.woff2) format('woff2');font-weight:400;font-display:swap}
+:root{--font:'Andika',ui-rounded,-apple-system,system-ui,sans-serif;--hand:'Patrick Hand','Andika',ui-rounded,sans-serif;
+  --paper:#FBF6EA url(paper.png);--shadow:0 .15rem .2rem rgba(60,35,15,.18),0 .5rem 1.1rem rgba(60,35,15,.16)}
+html,body{background:#8C5E3A url(wood.jpg)}
+#screen{margin:.7rem .9rem .3rem;border-radius:1.6rem;background:#F1E7D2 url(paper.png);
+  box-shadow:inset 0 0 0 .35rem rgba(255,255,255,.35),inset 0 0 2.2rem rgba(120,80,40,.22),0 .5rem 1.4rem rgba(40,20,5,.45);overflow:hidden}
+h1,h2,h3,.topbar h2,.tile h3,.nm,.text,.big,.pill,.legend span{font-family:var(--hand);font-weight:400;letter-spacing:.01em}
+h1{font-size:2.5rem!important} .topbar h2{font-size:2rem} .tile h3{font-size:1.7rem} .modal h2{font-size:2.2rem}
+.ccard .text{font-size:2rem;font-weight:400} .turn .nm{font-size:1.8rem}
+#daylight .track{background:rgba(40,20,5,.35)} #daylight .lbl{color:#F6E9D2;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tile,.modal,.turn,.bcard,.basket,.cpanel,.panel,.scene,.twist,.idea,.pchip,.chip,.btn.ghost,.round,.finish .next,.dd-row{background:var(--paper)}
+.tile{box-shadow:var(--shadow);border-radius:.9rem}
+.tile:nth-child(3n+1){transform:rotate(-.6deg)} .tile:nth-child(3n+2){transform:rotate(.5deg)} .tile:nth-child(3n){transform:rotate(-.25deg)}
+.tile:active{transform:scale(.97)}
+.tile .stripe{left:50%;top:-.35rem;bottom:auto;width:5.5rem;height:1.5rem;margin-left:-2.75rem;opacity:.75;transform:rotate(-3deg);border-radius:.15rem}
+.btn{box-shadow:0 .28rem 0 rgba(0,0,0,.28),0 .45rem .8rem rgba(60,35,15,.2);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(.22rem);box-shadow:0 .06rem 0 rgba(0,0,0,.28)}
+.btn.ghost{box-shadow:inset 0 0 0 2px #D9CBB0,0 .25rem 0 #D2C2A4}
+.round{box-shadow:0 .25rem 0 #D2C2A4,var(--shadow)}
+.chip{box-shadow:inset 0 0 0 2px #D9CBB0}
+.chip.on{background:#33302B;color:#FFF6E3}
+.pchip{box-shadow:0 .15rem .3rem rgba(60,35,15,.18)}
+.modal{border-radius:.8rem;transform:rotate(-.4deg);box-shadow:0 1.2rem 3rem rgba(30,15,5,.45)}
+.overlay{background:rgba(40,25,10,.45)}
+#toast{background:#FFF3B0;color:#3A3020;font-family:var(--hand);font-size:1.5rem;border-radius:.3rem;transform:translateX(-50%) rotate(-1deg);box-shadow:0 .4rem 1rem rgba(0,0,0,.3)}
+.qboard{background:#3E684E url(felt.png);border:.6rem solid #7A5230;border-image:none;box-shadow:inset 0 0 1.2rem rgba(0,0,0,.35),0 .3rem .8rem rgba(40,20,5,.35)}
+.sp{background-image:url(paper.png)!important;background-blend-mode:multiply;box-shadow:0 .15rem .25rem rgba(0,0,0,.3)}
+.die{background:#FFFDF6;box-shadow:0 .35rem 0 #CDBB98,0 .6rem 1rem rgba(60,35,15,.3)}
+.mc .back{background-color:#A23B32;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 .35rem,transparent .35rem 1rem),repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 .35rem,transparent .35rem 1rem);
+  box-shadow:inset 0 0 0 .4rem #FBF6EA,inset 0 0 0 .55rem #A23B32,var(--shadow)}
+.mc .front{background:var(--paper);box-shadow:inset 0 0 0 .4rem #FBF6EA,var(--shadow)}
+.cboard{box-shadow:0 0 0 .7rem #6E4A2A,0 0 0 .8rem #4E3219,0 .8rem 1.6rem rgba(40,20,5,.45)}
+.sq.d{background:#8E6240 url(wood.jpg);background-size:400%} .sq.l{background:#EBD9B4}
+.slot{border:3px dashed rgba(120,90,60,.35);background:rgba(255,255,255,.25)}
+.scene{box-shadow:var(--shadow);border-radius:.7rem}
+.scene:nth-child(odd){transform:rotate(-1deg)} .scene:nth-child(even){transform:rotate(.8deg)}
+.slot .scene{transform:none}
+.calm{background:#2B3646;box-shadow:inset 0 0 3rem rgba(0,0,0,.4)}
+.rest{background:linear-gradient(#2B3646,#3E4A5E)}
+.idea{background:#E9F0DF;color:#3E5E46;transform:rotate(-.3deg);box-shadow:var(--shadow)}
+.tag{background:rgba(120,90,60,.12)}
+/* playing cards (Don't Double!) */
+.dd{flex:1;display:flex;gap:1rem;min-height:0}
+.dd-rows{flex:1;display:flex;flex-direction:column;gap:.6rem;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:.3rem}
+.dd-row{border-radius:1rem;padding:.6rem .8rem;box-shadow:var(--shadow);display:flex;align-items:center;gap:.8rem;opacity:.9}
+.dd-row.cur{box-shadow:0 0 0 .3rem var(--gold),var(--shadow);opacity:1}
+.dd-row.bust{opacity:.55} .dd-row .who{width:7.5rem;flex:none;text-align:center;font-weight:700;margin:0}
+.dd-row .who .e{font-size:2rem;display:block;line-height:1}
+.dd-cards{flex:1;display:flex;flex-wrap:wrap;gap:.35rem;min-height:4.8rem;align-items:center}
+.dd-pts{width:6.5rem;flex:none;text-align:center}
+.dd-pts b{font-family:var(--hand);font-size:2rem;font-weight:400;display:block;line-height:1}
+.pcard{width:3.3rem;height:4.6rem;border-radius:.45rem;background:var(--paper);box-shadow:0 .1rem .25rem rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;
+  font-family:var(--hand);font-size:2.1rem;line-height:1;border:.22rem solid currentColor;position:relative;flex:none}
+.pcard.sm{font-size:1.4rem}
+.pcard.big{width:7.5rem;height:10.5rem;font-size:5rem;border-width:.4rem;border-radius:.8rem}
+.pcard.back{background-color:#2E5E8C;color:#2E5E8C;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 .3rem,transparent .3rem .9rem),repeating-linear-gradient(-45deg,rgba(255,255,255,.16) 0 .3rem,transparent .3rem .9rem);box-shadow:inset 0 0 0 .3rem #FBF6EA,0 .1rem .25rem rgba(0,0,0,.3)}
+.pcard.flipin{animation:flipin .45s}
+@keyframes flipin{from{transform:rotateY(90deg) scale(.9)}to{transform:none}}
+.dd-ctrl{width:18rem;flex:none;display:flex;flex-direction:column;gap:.8rem;align-items:center;text-align:center}
+.risk{width:100%;height:.9rem;border-radius:1rem;background:rgba(120,90,60,.18);overflow:hidden}
+.risk i{display:block;height:100%;border-radius:1rem;background:linear-gradient(90deg,#7FA650,#D9A132,#C9694A)}
+.status{font-size:.95rem;font-weight:700;color:var(--muted)}
+/* score pad */
+.sp-grid{display:grid;gap:.5rem;align-items:center;text-align:center}
+.sp-grid .hd{font-weight:700} .sp-grid .tot{font-family:var(--hand);font-size:2.4rem;line-height:1}
+.sp-grid .cell{background:var(--paper);border-radius:.6rem;padding:.4rem;font-weight:700;font-size:1.2rem;box-shadow:0 .1rem .2rem rgba(0,0,0,.15)}
+.numpad{display:grid;grid-template-columns:repeat(3,5.2rem);gap:.6rem;justify-content:center;margin-top:1rem}
+.numpad .btn{font-size:1.8rem;padding:0;min-height:4.4rem}
+.lead{color:var(--gold)}
+
+@media (max-aspect-ratio:1/1){
+  .dd{flex-direction:column} .dd-ctrl{width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .quest,.mem{flex-direction:column}
+  .qside,.mside{width:auto;flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:center}
+  .qboard{min-height:22rem}
+  .ck{flex-direction:column}
+  .cpanel{width:auto;display:flex;gap:.8rem;align-items:center;padding:.5rem 1rem}
+  .cpanel .who-big{font-size:2rem}
+  .slots,.tray{flex-wrap:wrap}
+}
+
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div id="screen"></div><div id="daylight" hidden></div></div>
+<div id="toast"></div>
+<script>
+(function () {
+'use strict';
+var VERSION = '0.2.1';
+
+/* ================= utilities ================= */
+function h(tag, props) {
+  var el = document.createElement(tag);
+  if (props) {
+    for (var k in props) {
+      var v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+  }
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c) {
+  if (c == null || c === false) return;
+  if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+  el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+}
+var rand = function (n) { return Math.floor(Math.random() * n); };
+var pick = function (a) { return a[rand(a.length)]; };
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rand(i + 1); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function rep(e, n) { var o = []; for (var i = 0; i < n; i++) o.push(e); return o.join(' '); }
+function copy(o) { return JSON.parse(JSON.stringify(o)); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+/* ================= settings (device-local only) ================= */
+var KEY = 'fgt.settings.v1', SKEY = 'fgt.session.v1';
+var EMOJIS = ['🦊','🦉','🐻','🐰','🦁','🐯','🐼','🐸','🐢','🦄','🐝','🐞','🐬','🦕','🚀','⭐','🌻','🍓'];
+var COLORS = ['#C9694A','#4F86B5','#4F7A5A','#8A5A83','#D9A132','#C96F84','#3F8C8C','#6B6FB5'];
+var DEFAULTS = {
+  householdTitle: 'Our Family Game Table',
+  players: [
+    { id: 'p1', name: 'Fox',   age: 7, emoji: '🦊', color: '#C9694A' },
+    { id: 'p2', name: 'Owl',   age: 5, emoji: '🦉', color: '#4F86B5' },
+    { id: 'p3', name: 'Bear',  age: 3, emoji: '🐻', color: '#4F7A5A' },
+    { id: 'p4', name: 'Bunny', age: 1, emoji: '🐰', color: '#8A5A83' }
+  ],
+  present: ['p1', 'p2', 'p3', 'p4'],
+  sessionMinutes: 20, breakMinutes: 60, sound: true, speech: true, tableMode: false,
+  season: 'auto',
+  games: { quest: true, build: true, story: true, double: true, memory: true, checkers: true, scorepad: true }
+};
+var S;
+function loadSettings() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  S = Object.assign(copy(DEFAULTS), s || {});
+  S.games = Object.assign({}, DEFAULTS.games, (s && s.games) || {});
+  if (!Array.isArray(S.players) || !S.players.length) S.players = copy(DEFAULTS.players);
+  if (!Array.isArray(S.present)) S.present = S.players.map(function (p) { return p.id; });
+}
+function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function tierOf(age) { age = Number(age); return age >= 7 ? 'big' : age >= 5 ? 'mid' : age >= 3 ? 'early' : 'little'; }
+var TIER_LABEL = { big: 'Big kid (7+)', mid: 'Reader (5–6)', early: 'Little (3–4)', little: 'Helper (0–2)' };
+function present() {
+  var list = S.players.filter(function (p) { return S.present.indexOf(p.id) >= 0; });
+  if (!list.length) list = S.players.slice(0, 1);
+  return list.map(function (p) { return Object.assign({}, p, { tier: tierOf(p.age) }); });
+}
+function season() {
+  if (S.season !== 'auto') return S.season;
+  return new Date().getMonth() === 11 ? 'christmas' : 'everyday';
+}
+
+/* ================= sound + read-aloud ================= */
+var AC = null;
+var SND = { tap: [[660, .07]], step: [[520, .06]], good: [[523, .12], [659, .12], [784, .22]], soft: [[392, .14]], done: [[523, .14], [659, .14], [784, .14], [1047, .4]] };
+function beep(name) {
+  if (!S.sound) return;
+  try {
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return;
+    AC = AC || new Ctor();
+    if (AC.state === 'suspended') AC.resume();
+    var t = AC.currentTime;
+    if (name === 'flip' || name === 'clack') { // soft paper / wood sounds made from filtered noise
+      var len = Math.floor(AC.sampleRate * (name === 'flip' ? 0.09 : 0.05));
+      var buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, name === 'flip' ? 2 : 4);
+      var src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = name === 'flip' ? 2400 : 900; f.Q.value = 0.8;
+      g.gain.value = name === 'flip' ? 0.5 : 0.8;
+      src.connect(f); f.connect(g); g.connect(AC.destination); src.start(t);
+      return;
+    }
+    (SND[name] || SND.tap).forEach(function (n) {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + n[1]);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + n[1] + 0.05);
+      t += n[1] * 0.8;
+    });
+  } catch (e) {}
+}
+function say(text) {
+  if (!S.speech || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    var clean = String(text).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ');
+    var u = new SpeechSynthesisUtterance(clean);
+    u.rate = 0.9; u.pitch = 1.05;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function readBtn(text) {
+  if (!S.speech || !('speechSynthesis' in window)) return null;
+  return h('button', { class: 'btn ghost', 'aria-label': 'Read to me', onclick: function () { say(text); } }, '🔊 Read to me');
+}
+
+/* ================= toast / modal ================= */
+var toastTimer = null;
+function toast(msg, ms) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.className = ''; }, ms || 2600);
+}
+function modal(content, opts) {
+  opts = opts || {};
+  var ov = h('div', { class: 'overlay' }, h('div', { class: 'modal ' + (opts.cls || '') }, content));
+  if (opts.dismiss) ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+  document.body.appendChild(ov);
+  function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+  return { el: ov, close: close };
+}
+function closeAllModals() { Array.prototype.slice.call(document.querySelectorAll('.overlay')).forEach(function (o) { o.parentNode.removeChild(o); }); }
+function confirmBox(title, msg, yes, onYes) {
+  var m = modal([h('h2', null, title), h('p', { style: 'font-size:1.2rem' }, msg),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn ghost big', onclick: function () { m.close(); } }, 'Stay'),
+      h('button', { class: 'btn terra big', onclick: function () { m.close(); onYes(); } }, yes))], { dismiss: true });
+}
+
+/* ================= parent gate ================= */
+function parentGate(onPass) {
+  var held = false, start = 0, raf = 0;
+  var C = 2 * Math.PI * 45;
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  var bg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  var fg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  [bg, fg].forEach(function (c) { c.setAttribute('cx', 50); c.setAttribute('cy', 50); c.setAttribute('r', 45); c.setAttribute('fill', 'none'); c.setAttribute('stroke-width', 8); });
+  bg.setAttribute('stroke', '#E6DBC6'); fg.setAttribute('stroke', '#4F7A5A'); fg.setAttribute('stroke-linecap', 'round');
+  fg.setAttribute('stroke-dasharray', C); fg.setAttribute('stroke-dashoffset', C);
+  svg.appendChild(bg); svg.appendChild(fg);
+  var ring = h('button', { class: 'gate-ring', 'aria-label': 'Press and hold' }, svg, '🔒');
+  var body = h('div', null, h('h2', null, 'Grown-ups only'), h('p', { class: 'muted', style: 'font-size:1.15rem' }, 'Press and hold the lock for 3 seconds.'), ring);
+  var m = modal([body, h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: function () { stop(); m.close(); } }, 'Cancel'))], { dismiss: true });
+  function frame() {
+    if (!held) return;
+    var p = Math.min(1, (Date.now() - start) / 3000);
+    fg.setAttribute('stroke-dashoffset', C * (1 - p));
+    if (p >= 1) { held = false; question(); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  function down(e) { e.preventDefault(); held = true; start = Date.now(); frame(); }
+  function stop() { held = false; cancelAnimationFrame(raf); fg.setAttribute('stroke-dashoffset', C); }
+  ring.addEventListener('pointerdown', down);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { ring.addEventListener(ev, function () { if (held) stop(); }); });
+  function question() {
+    var a = 11 + rand(8), b = 3 + rand(6), ans = a * b;
+    var opts = shuffle([ans, ans + b, ans - a, ans + 10]);
+    body.innerHTML = '';
+    add(body, [h('h2', null, 'Quick check'), h('p', { style: 'font-size:1.6rem;font-weight:800' }, a + ' × ' + b + ' = ?'),
+      h('div', { class: 'actions' }, opts.map(function (o) {
+        return h('button', { class: 'btn ghost big', onclick: function () {
+          if (o === ans) { m.close(); onPass(); } else { m.close(); toast('Not quite — ask a grown-up 🙂'); }
+        } }, String(o));
+      }))]);
+  }
+}
+
+/* ================= session / screen-time ================= */
+var Sess = {
+  d: { start: 0, restUntil: 0, warnedFor: 0 }, graceUntil: 0,
+  load: function () { try { Object.assign(this.d, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch (e) {} },
+  save: function () { try { localStorage.setItem(SKEY, JSON.stringify(this.d)); } catch (e) {} },
+  limit: function () { return S.sessionMinutes > 0 ? S.sessionMinutes * 60000 : 0; },
+  state: function () {
+    var L = this.limit(), now = Date.now(), d = this.d;
+    if (!L) return 'free';
+    if (d.restUntil && now < d.restUntil) return 'rest';
+    if (d.start && now < d.start + L) return 'play';
+    if (d.start && now >= d.start + L) {
+      d.restUntil = d.start + L + S.breakMinutes * 60000; d.start = 0; this.save();
+      return now < d.restUntil ? 'rest' : 'idle';
+    }
+    return 'idle';
+  },
+  begin: function () { if (this.state() === 'idle') { this.d.start = Date.now(); this.graceUntil = 0; this.save(); } },
+  remaining: function () { var L = this.limit(); if (!L) return 0; if (!this.d.start) return L; return Math.max(0, this.d.start + L - Date.now()); },
+  unlock: function () { this.d.restUntil = 0; this.d.start = Date.now(); this.graceUntil = 0; this.save(); },
+  endNow: function () { this.d.start = 0; this.d.restUntil = Date.now() + S.breakMinutes * 60000; this.save(); }
+};
+function renderDaylight() {
+  var el = document.getElementById('daylight');
+  var st = Sess.state();
+  if (st === 'free' || App.screen === 'rest' || App.screen === 'parent') { el.hidden = true; return; }
+  el.hidden = false;
+  var L = Sess.limit(), rem = Sess.remaining(), frac = 1 - rem / L;
+  var pct = Math.max(2, Math.min(98, frac * 100));
+  el.className = rem < 2 * 60000 && st === 'play' ? 'low' : '';
+  el.innerHTML = '';
+  add(el, [h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + pct + '%' })),
+    h('div', { class: 'sun', style: 'left:' + pct + '%' }, rem < 2 * 60000 && st === 'play' ? '🌅' : '☀️'),
+    h('div', { class: 'lbl' }, st === 'play' ? Math.ceil(rem / 60000) + ' min of play left' : 'Play time: ' + S.sessionMinutes + ' min')]);
+}
+function tick() {
+  var st = Sess.state();
+  if (st === 'play') {
+    var rem = Sess.remaining();
+    if (rem <= 2 * 60000 && Sess.d.warnedFor !== Sess.d.start) { Sess.d.warnedFor = Sess.d.start; Sess.save(); toast('🌅 The sun is setting — this is the last round!', 5000); }
+  }
+  if (st === 'rest' && App.screen !== 'rest' && App.screen !== 'parent') {
+    if (App.screen === 'home' || App.screen === 'finish') App.go('rest');
+    else if (!Sess.graceUntil) { Sess.graceUntil = Date.now() + 5 * 60000; toast('🌙 Play time is over — let’s finish this round.', 5000); }
+    else if (Date.now() > Sess.graceUntil) { closeAllModals(); App.go('rest'); }
+  }
+  renderDaylight();
+}
+
+/* ================= content ================= */
+var IDEAS = [
+  'Build a blanket fort and read a Bible story inside it.',
+  'Set up a stuffed-animal parade down the hallway.',
+  'Draw a map of our house and hide a treasure for a sibling.',
+  'Make a band with pots, spoons and a song about God’s creation.',
+  'Play “I spy” on a walk around the yard.',
+  'Bake something together and deliver some to a neighbor.',
+  'Put on a puppet show with socks.',
+  'Have a quiet-reading picnic on the living-room floor.',
+  'Build a city with blocks and give every building a name.',
+  'Make a thank-you card for someone who helps our family.'
+];
+
+var TYPES = {
+  move:     { name: 'Move',      icon: '🤸', color: '#C9694A', tint: '#F6D9CD' },
+  build:    { name: 'Build',     icon: '🧱', color: '#C08A1E', tint: '#F6E6BF' },
+  think:    { name: 'Think',     icon: '🔢', color: '#4F86B5', tint: '#D5E4F1' },
+  bible:    { name: 'Bible',     icon: '📖', color: '#8A5A83', tint: '#E8D8E5' },
+  kind:     { name: 'Kindness',  icon: '💛', color: '#C96F84', tint: '#F6D9E0' },
+  find:     { name: 'Find It',   icon: '🔍', color: '#4F7A5A', tint: '#D7E7D9' },
+  together: { name: 'Together!', icon: '🤝', color: '#B07A12', tint: '#FFEDBF' }
+};
+
+var CARDS = {
+  move: {
+    big: ['Do 10 jumping jacks while counting by 2s.', 'Hop on one foot to the door and back.', 'Balance on one foot and count slowly to 15.', 'Bear-crawl all the way around the table.', 'Do 5 frog jumps, then 5 slow squats.', 'Touch something blue, something red and something yellow — fast!'],
+    mid: ['Do 6 jumping jacks.', 'Tiptoe like a mouse to the door and back.', 'Waddle like a penguin around the table.', 'Jump as high as you can 5 times.', 'Stand on one foot like a flamingo and count to 8.'],
+    early: ['Jump like a bunny 3 times.', 'Spin around slowly 2 times.', 'Stomp like an elephant to the couch.', 'Reach up high to the sky, then touch your toes.', 'Roar like a lion and crawl like one too!'],
+    little: ['With a helper: clap, clap, clap!', 'Stomp, stomp, stomp with a big helper!', 'Wave both arms up high!', 'Bounce on a grown-up’s knee 3 times.']
+  },
+  build: {
+    big: ['Build a tower taller than your knee using only 10 blocks.', 'Build a bridge that a toy car can drive across.', 'Build a house for the smallest toy you can find.', 'Build a boat that could hold 3 tiny animals.', 'Build the letter of your name out of blocks.'],
+    mid: ['Build a tower 8 blocks tall.', 'Build something with a door that opens.', 'Build a bed for a stuffed animal.', 'Build a fence around a toy animal.'],
+    early: ['Stack 5 blocks without them falling.', 'Make a line of blocks as long as your arm.', 'Build a little house for a toy.', 'Find 3 blocks that are the same color.'],
+    little: ['Stack 2 blocks with a helper — then knock them down!', 'Put 3 blocks in a basket.', 'Hand a block to each person at the table.']
+  },
+  find: {
+    big: ['Find something that starts with the letter B.', 'Find 3 things that are round.', 'Find something that is older than you (ask a grown-up!).', 'Find something that makes a sound.', 'Find something that God made, not people.'],
+    mid: ['Find something soft and something hard.', 'Find something the color of the sky.', 'Find something that is a square.', 'Find a book with an animal on it.'],
+    early: ['Find something red.', 'Find a spoon.', 'Find your shoes!', 'Find a toy that is smaller than your hand.'],
+    little: ['With a helper, bring a teddy bear to the table.', 'Find a ball with a helper!', 'Point to your nose, then your toes!']
+  },
+  kind: {
+    big: ['Give each sibling a sincere compliment.', 'Help a younger sibling with their next turn.', 'Pray a short thank-you prayer for one person at this table.', 'Think of a chore you can do for someone today — and tell them.'],
+    mid: ['Give someone a big hug.', 'Tell someone one thing they are great at.', 'Say “thank you” to someone and tell them why.', 'Make someone at the table laugh — kindly!'],
+    early: ['Give a high five to everyone.', 'Say “I love you” to someone.', 'Share a smile with everyone at the table.'],
+    little: ['Blow a kiss to everyone!', 'Give a gentle hug.', 'Wave hello to everyone!']
+  },
+  bible: {
+    big: [
+      { q: 'Who was swallowed by a great fish after running away from God?', a: 'Jonah' },
+      { q: 'Read it, say it 3 times, then try without looking: “Trust in the LORD with all thine heart.” (Proverbs 3:5)' },
+      { q: 'Name 3 animals that went on Noah’s ark.' },
+      { q: 'How many disciples did Jesus choose?', a: '12' },
+      { q: 'What did David use to defeat Goliath?', a: 'A sling and a stone' },
+      { q: 'Who led God’s people out of Egypt?', a: 'Moses' },
+      { q: 'What did God make on the very first day?', a: 'Light' },
+      { q: 'Say it from memory: “I can do all things through Christ which strengtheneth me.” (Philippians 4:13)' }
+    ],
+    mid: [
+      { q: 'Who built a big boat for the animals?', a: 'Noah' },
+      { q: 'Say it with a helper: “We love him, because he first loved us.” (1 John 4:19)' },
+      { q: 'Who was the shepherd boy who fought a giant?', a: 'David' },
+      { q: 'What did God put in the sky as a promise after the flood?', a: 'A rainbow' },
+      { q: 'Sing one verse of a song about Jesus.' },
+      { q: 'Say it with a helper: “The LORD is my shepherd; I shall not want.” (Psalm 23:1)' }
+    ],
+    early: [
+      { q: 'Jesus is our Good Shepherd. Show how a sheep sounds!' },
+      { q: 'Who made the sun, the moon and the stars?', a: 'God!' },
+      { q: 'Fold your hands and say a short thank-you prayer.' },
+      { q: 'Flap your arms like the dove that flew back to Noah!' },
+      { q: 'Repeat after a helper: “God is love.”' }
+    ],
+    little: [
+      { q: 'With a helper, fold your hands and say “Amen!”' },
+      { q: 'Point to the sheep 🐑 — baa!' },
+      { q: 'Clap for Jesus with a helper!' },
+      { q: 'Give a big hug — God loves you!' }
+    ]
+  },
+  together: [
+    'Everyone hold hands and walk in a circle while singing a song you all know.',
+    'Build ONE tower together — take turns adding a block until it is taller than the littlest player.',
+    'Big kids hide a toy; little ones find it!',
+    'Everyone freeze like a statue! The first one to giggle tells a joke.',
+    'Make a train and chug once around the room.',
+    'Pray together: each person thanks God for one thing.',
+    'Make the biggest group hug you can!'
+  ]
+};
+var CHRISTMAS_BIBLE = {
+  big: [{ q: 'Say it 3 times: “For unto you is born this day in the city of David a Saviour, which is Christ the Lord.” (Luke 2:11)' },
+        { q: 'Name the three gifts the wise men brought.', a: 'Gold, frankincense and myrrh' },
+        { q: 'Which town was Jesus born in?', a: 'Bethlehem' }],
+  mid: [{ q: 'Who told the shepherds the good news?', a: 'Angels' }, { q: 'What was baby Jesus laid in?', a: 'A manger' }, { q: 'Who was Jesus’ mother?', a: 'Mary' }],
+  early: [{ q: 'Pretend to rock baby Jesus and sing softly.' }, { q: 'Point up and twinkle like the bright star!' }],
+  little: [{ q: 'Look at the star ⭐ with a helper and say “Wow!”' }]
+};
+
+var QUEST_THEMES = {
+  everyday: { title: 'Journey to Lantern Hill', start: '🏡', goal: '🏰', token: '🎒',
+    finale: 'You made it to Lantern Hill! Final team challenge: build Lantern Hill castle together with blocks, pillows or blankets.',
+    off: 'Go build Lantern Hill castle for real — and tell a grown-up your favorite part of the journey.' },
+  christmas: { title: 'Road to Bethlehem', start: '🏡', goal: '🌟', token: '🐫',
+    finale: 'You followed the star all the way to Bethlehem! Final team challenge: act out the nativity — choose who is Mary, Joseph, a shepherd and a sheep.',
+    off: 'Set up a nativity scene with your toys and tell the Christmas story to a grown-up.' }
+};
+
+function genThink(tier) {
+  var k, a, b, em;
+  if (tier === 'big') {
+    k = rand(4);
+    if (k === 0) { a = 10 + rand(60); b = 10 + rand(30); return { q: 'What is ' + a + ' + ' + b + '?', a: String(a + b) }; }
+    if (k === 1) { a = 30 + rand(60); b = 5 + rand(a - 10); return { q: 'What is ' + a + ' − ' + b + '?', a: String(a - b) }; }
+    if (k === 2) { a = pick([2, 3, 5, 10]); b = 2 + rand(9); return { q: 'What is ' + a + ' × ' + b + '?', a: String(a * b) }; }
+    a = pick([2, 3, 5, 10]); b = a * (1 + rand(4));
+    return { q: 'What comes next? ' + [b, b + a, b + 2 * a, b + 3 * a].join(', ') + ', __', a: String(b + 4 * a) };
+  }
+  if (tier === 'mid') {
+    k = rand(4);
+    if (k === 0) { a = 1 + rand(8); b = 1 + rand(9 - a); return { q: 'What is ' + a + ' + ' + b + '?', e: rep('🍎', a) + '  +  ' + rep('🍎', b), a: String(a + b) }; }
+    if (k === 1) { a = 3 + rand(7); b = 1 + rand(a - 1); return { q: 'You have ' + a + ' cookies and eat ' + b + '. How many are left?', e: rep('🍪', a), a: String(a - b) }; }
+    if (k === 2) return { q: 'Count by 2s all the way to 20!', a: '2, 4, 6, 8, 10, 12, 14, 16, 18, 20' };
+    var p = pick([['🔴', '🔵'], ['⭐', '🌙'], ['🐶', '🐱'], ['🍎', '🍌']]);
+    return { q: 'What comes next in the pattern?', e: [p[0], p[1], p[0], p[1], p[0], '❓'].join(' '), a: p[1] };
+  }
+  if (tier === 'early') {
+    em = pick(['🍎', '⭐', '🐞', '🦆', '🎈', '🐟']); k = rand(3);
+    if (k === 0) { a = 2 + rand(6); return { q: 'Point and count each one!', e: rep(em, a), a: String(a) }; }
+    if (k === 1) { a = 1 + rand(4); b = a + 1 + rand(3); var left = rand(2) === 0;
+      return { q: 'Which side has MORE?', e: (left ? rep(em, b) : rep(em, a)) + '   |   ' + (left ? rep(em, a) : rep(em, b)), a: left ? 'This side ⬅️' : 'This side ➡️' }; }
+    return { q: 'Show me 3 fingers! Now show me 5!' };
+  }
+  em = pick(['🍎', '🐶', '⭐', '🎈', '🦆']); a = 1 + rand(3);
+  return { q: 'With a helper, touch and count: ' + [1, 2, 3].slice(0, a).join(', ') + '!', e: rep(em, a) };
+}
+
+/* ================= app shell ================= */
+var App = {
+  screen: '', cleanups: [],
+  go: function (name, arg) {
+    this.cleanups.forEach(function (f) { try { f(); } catch (e) {} });
+    this.cleanups = [];
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    closeAllModals();
+    var root = document.getElementById('screen');
+    root.innerHTML = '';
+    if (name !== 'parent' && name !== 'rest' && Sess.state() === 'rest') name = 'rest';
+    this.screen = name;
+    SCREENS[name](root, arg);
+    renderDaylight();
+  },
+  onLeave: function (f) { this.cleanups.push(f); }
+};
+
+var GAMES = [
+  { id: 'quest', title: 'Family Quest', icon: '🗺️', color: '#C9694A', ages: 'All ages', mins: '15–20 min',
+    blurb: 'A team board game. Roll, travel, and do real-world challenges sized for each player.', start: startQuest },
+  { id: 'build', title: 'Build It!', icon: '🧱', color: '#D9A132', ages: 'All ages', mins: '5–15 min',
+    blurb: 'LEGO, Magna-Tiles or blocks. Get a challenge, then the screen rests while you build.', start: startBuild },
+  { id: 'story', title: 'Story Order', icon: '📜', color: '#8A5A83', ages: '2–8', mins: '5–10 min',
+    blurb: 'Put a Bible story in order, then act it out together.', start: startStory },
+  { id: 'memory', title: 'Team Memory', icon: '🎴', color: '#4F86B5', ages: '2–8', mins: '5–10 min',
+    blurb: 'Take turns finding pairs. The whole team wins together.', start: startMemory },
+  { id: 'double', title: 'Don’t Double!', icon: '🃏', color: '#2E5E8C', ages: '4+', mins: '10–20 min',
+    blurb: 'Flip cards, add up points, and stop before you flip a number twice. A push-your-luck card game.', start: startDouble },
+  { id: 'checkers', title: 'Checkers', icon: '⚪', color: '#4F7A5A', ages: '5+', mins: '10–20 min',
+    blurb: 'The classic, with move hints. Sit across from each other.', start: startCheckers },
+  { id: 'scorepad', title: 'Score Pad', icon: '📝', color: '#7A5230', ages: 'Grown-up helper', mins: 'Any game',
+    blurb: 'Playing real cards or a board game? Keep score here — the cards stay on the table.', start: startScorePad }
+];
+
+var SCREENS = {};
+
+/* ---------- home ---------- */
+SCREENS.home = function (root) {
+  var ps = S.players;
+  var who = h('div', { class: 'who' }, ps.map(function (p) {
+    var on = S.present.indexOf(p.id) >= 0;
+    return h('button', { class: 'pchip' + (on ? '' : ' off'), style: '--pc:' + p.color, onclick: function () {
+      var i = S.present.indexOf(p.id);
+      if (i >= 0) { if (S.present.length > 1) S.present.splice(i, 1); } else S.present.push(p.id);
+      saveSettings(); beep('tap'); App.go('home');
+    } }, h('span', { class: 'av' }, p.emoji), p.name);
+  }));
+  var gear = h('button', { class: 'round', 'aria-label': 'Grown-up settings', onclick: function () { parentGate(function () { App.go('parent'); }); } }, '⚙️');
+  var tiles = GAMES.filter(function (g) { return S.games[g.id]; }).map(function (g) {
+    return h('button', { class: 'tile', onclick: function () { beep('tap'); App.go('game', g.id); } },
+      h('span', { class: 'stripe', style: 'background:' + g.color }),
+      h('span', { class: 'ic' }, g.icon), h('h3', null, g.title), h('p', null, g.blurb),
+      h('span', { class: 'row', style: 'gap:.4rem' }, h('span', { class: 'tag' }, g.ages), h('span', { class: 'tag' }, g.mins)));
+  });
+  var day = Math.floor(Date.now() / 86400000);
+  add(root, h('div', { class: 'scroll', style: 'flex:1' },
+    h('div', { class: 'home-head' },
+      h('div', { style: 'flex:1' }, h('h1', null, S.householdTitle + (season() === 'christmas' ? ' 🎄' : '')),
+        h('div', { class: 'muted', style: 'font-size:1.1rem;margin-top:.3rem' }, 'Who’s playing? Tap to add or remove.'), who),
+      gear),
+    h('div', { class: 'games' }, tiles),
+    h('div', { class: 'idea' }, h('span', { style: 'font-size:1.8rem' }, '🌿'), h('span', null, 'Off-screen idea for today: ' + IDEAS[day % IDEAS.length]))));
+};
+
+/* ---------- game wrapper ---------- */
+SCREENS.game = function (root, id) {
+  var g = GAMES.filter(function (x) { return x.id === id; })[0];
+  Sess.begin();
+  var extra = h('div', { class: 'row' });
+  var top = h('div', { class: 'topbar' },
+    h('button', { class: 'round', 'aria-label': 'Back to games', onclick: function () { confirmBox('Leave ' + g.title + '?', 'Your game will end.', 'Leave', function () { App.go('home'); }); } }, '←'),
+    h('h2', null, g.icon + ' ' + g.title), extra);
+  var body = h('div', { class: 'body' });
+  add(root, [top, body]);
+  var ctx = {
+    el: body, bar: extra, players: present(), toast: toast, say: say, beep: beep,
+    onLeave: function (f) { App.onLeave(f); },
+    finish: function (offscreen, recap) { App.go('finish', { game: g, off: offscreen, recap: recap }); }
+  };
+  g.start(ctx);
+};
+
+/* ---------- finish ---------- */
+SCREENS.finish = function (root, info) {
+  beep('done');
+  var resting = Sess.state() === 'rest';
+  add(root, h('div', { class: 'finish' },
+    h('div', { class: 'star' }, '🌟'),
+    h('h1', { style: 'font-size:2.4rem' }, 'Well played, team!'),
+    info.recap || null,
+    h('div', { class: 'next' }, '👉 Now, off the screen: ' + info.off),
+    h('div', { class: 'row', style: 'justify-content:center' },
+      readBtn('Well played, team! Now, off the screen: ' + info.off),
+      h('button', { class: 'btn big', onclick: function () { App.go(resting ? 'rest' : 'home'); } }, resting ? 'Finish 🌙' : 'Back to games'))));
+};
+
+/* ---------- rest ---------- */
+SCREENS.rest = function (root) {
+  var mins = Math.max(1, Math.ceil((Sess.d.restUntil - Date.now()) / 60000));
+  add(root, h('div', { class: 'rest' },
+    h('div', { class: 'moon' }, '🌙'),
+    h('h1', null, 'The game table is resting'),
+    h('p', null, 'Great playing today! Time to take the fun off the screen.'),
+    h('p', { style: 'font-weight:800;color:#F2C14E' }, '🌿 ' + IDEAS[rand(IDEAS.length)]),
+    h('p', { style: 'font-size:1rem;opacity:.7' }, 'Back in about ' + mins + ' min.'),
+    h('button', { class: 'btn ghost', style: 'margin-top:1rem', onclick: function () { parentGate(function () { Sess.unlock(); App.go('home'); }); } }, '🔒 Grown-up unlock')));
+};
+
+/* ---------- parent settings ---------- */
+SCREENS.parent = function (root) {
+  function save() { saveSettings(); }
+  var playersBox = h('div');
+  function drawPlayers() {
+    playersBox.innerHTML = '';
+    S.players.forEach(function (p, i) {
+      var name = h('input', { type: 'text', value: p.name, maxlength: 14, autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
+      name.addEventListener('change', function () { p.name = name.value.trim() || 'Player'; save(); });
+      var age = h('select', null, [0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(function (a) { return h('option', { value: a, selected: a === Number(p.age) }, 'Age ' + a); }));
+      age.addEventListener('change', function () { p.age = Number(age.value); save(); drawPlayers(); });
+      var emo = h('button', { class: 'emo-btn', style: 'background:' + p.color, onclick: function () {
+        var idx = (EMOJIS.indexOf(p.emoji) + 1) % EMOJIS.length; p.emoji = EMOJIS[idx]; save(); drawPlayers(); } }, p.emoji);
+      var col = h('button', { class: 'emo-btn', 'aria-label': 'Change color', style: 'background:' + p.color, onclick: function () {
+        p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]; save(); drawPlayers(); } }, '🎨');
+      var del = S.players.length > 1 ? h('button', { class: 'btn ghost', onclick: function () {
+        S.players.splice(i, 1); S.present = S.present.filter(function (id) { return id !== p.id; }); save(); drawPlayers(); } }, 'Remove') : null;
+      add(playersBox, h('div', { class: 'prow' }, emo, col, name, age, h('span', { class: 'tag' }, TIER_LABEL[tierOf(p.age)]), del));
+    });
+    if (S.players.length < 8) add(playersBox, h('button', { class: 'btn ghost', style: 'margin-top:.4rem', onclick: function () {
+      var id = 'p' + Date.now(); S.players.push({ id: id, name: 'Player', age: 6, emoji: pick(EMOJIS), color: pick(COLORS) }); S.present.push(id); save(); drawPlayers(); } }, '+ Add player'));
+  }
+  drawPlayers();
+  function sel(label, key, options, fmt) {
+    var s = h('select', null, options.map(function (o) { return h('option', { value: o, selected: String(S[key]) === String(o) }, fmt(o)); }));
+    s.addEventListener('change', function () { S[key] = isNaN(Number(s.value)) ? s.value : Number(s.value); save(); });
+    return h('div', { class: 'prow' }, h('span', { style: 'min-width:13rem;font-weight:700' }, label), s);
+  }
+  function tog(label, get, set) {
+    var b = h('button', { class: 'chip' + (get() ? ' on' : ''), onclick: function () { set(!get()); save(); b.className = 'chip' + (get() ? ' on' : ''); b.textContent = (get() ? '✓ ' : '') + label; } }, (get() ? '✓ ' : '') + label);
+    return b;
+  }
+  var title = h('input', { type: 'text', value: S.householdTitle, maxlength: 32, style: 'width:20rem' });
+  title.addEventListener('change', function () { S.householdTitle = title.value.trim() || DEFAULTS.householdTitle; save(); });
+  var top = h('div', { class: 'topbar' }, h('button', { class: 'round', 'aria-label': 'Done', onclick: function () { App.go('home'); } }, '✓'), h('h2', null, '⚙️ Grown-up settings'));
+  var st = Sess.state();
+  add(root, [top, h('div', { class: 'body scroll' }, h('div', { class: 'form' },
+    h('div', { class: 'panel' }, h('h3', null, 'Players'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'Names and ages stay on this iPad only. Ages set each child’s challenge level. Tap the animal to change it.'), playersBox),
+    h('div', { class: 'panel' }, h('h3', null, 'Screen-time guardrails'),
+      sel('Play time per session', 'sessionMinutes', [10, 15, 20, 30, 45, 0], function (o) { return o ? o + ' minutes' : 'No limit'; }),
+      sel('Rest before next session', 'breakMinutes', [15, 30, 60, 120, 240], function (o) { return o >= 60 ? (o / 60) + ' hour' + (o > 60 ? 's' : '') : o + ' minutes'; }),
+      h('div', { class: 'row', style: 'margin-top:.6rem' },
+        h('span', { class: 'muted' }, 'Status: ' + ({ free: 'no limit', rest: 'resting', play: 'playing — ' + Math.ceil(Sess.remaining() / 60000) + ' min left', idle: 'ready' })[st]),
+        h('button', { class: 'btn ghost', onclick: function () { Sess.unlock(); toast('Fresh session started'); App.go('parent'); } }, 'Start fresh session'),
+        h('button', { class: 'btn terra', onclick: function () { Sess.endNow(); toast('Rest time started'); App.go('rest'); } }, 'Rest now'))),
+    h('div', { class: 'panel' }, h('h3', null, 'Games shown'),
+      h('div', { class: 'row' }, GAMES.map(function (g) { return tog(g.icon + ' ' + g.title, function () { return S.games[g.id]; }, function (v) { S.games[g.id] = v; }); }))),
+    h('div', { class: 'panel' }, h('h3', null, 'Table & sound'),
+      h('div', { class: 'row' },
+        tog('Sounds', function () { return S.sound; }, function (v) { S.sound = v; }),
+        tog('Read-aloud button', function () { return S.speech; }, function (v) { S.speech = v; }),
+        tog('Table mode (cards readable from both sides)', function () { return S.tableMode; }, function (v) { S.tableMode = v; })),
+      sel('Season', 'season', ['auto', 'everyday', 'christmas'], function (o) { return ({ auto: 'Automatic', everyday: 'Everyday', christmas: 'Christmas' })[o]; }),
+      h('div', { class: 'prow' }, h('span', { style: 'min-width:13rem;font-weight:700' }, 'Home screen title'), title)),
+    h('div', { class: 'panel' }, h('h3', null, 'About'),
+      h('p', { class: 'muted', style: 'margin:0 0 .8rem' }, 'Family Game Table v' + VERSION + ' · works offline · no ads, no links, no accounts.'),
+      h('button', { class: 'btn ghost', onclick: function () { confirmBox('Reset everything?', 'Players and settings go back to the defaults on this iPad.', 'Reset', function () {
+        try { localStorage.removeItem(KEY); localStorage.removeItem(SKEY); } catch (e) {} loadSettings(); Sess.d = { start: 0, restUntil: 0, warnedFor: 0 }; App.go('parent'); }); } }, 'Reset to defaults'))))]);
+};
+
+/* ================= GAME 1: Family Quest ================= */
+function startQuest(ctx) {
+  var T = QUEST_THEMES[season() === 'christmas' ? 'christmas' : 'everyday'];
+  var xmas = season() === 'christmas';
+  var N = 24, COLS = 6, ROWS = 4;
+  var pool = ['move', 'build', 'think', 'bible', 'kind', 'find'];
+  var types = ['start'], bag = [];
+  for (var i = 1; i < N - 1; i++) {
+    if (i % 6 === 0) { types.push('together'); continue; }
+    if (!bag.length) bag = shuffle(pool);
+    var t = bag.pop();
+    if (t === types[i - 1] && bag.length) { var t2 = bag.pop(); bag.push(t); t = t2; }
+    types.push(t);
+  }
+  types.push('goal');
+  var players = ctx.players, turn = 0, pos = 0, busy = false, done = players.map(function () { return 0; });
+  var used = {};
+
+  var board = h('div', { class: 'qboard' });
+  var cells = [];
+  for (var k = 0; k < N; k++) {
+    var r = Math.floor(k / COLS), c = r % 2 === 0 ? k % COLS : COLS - 1 - (k % COLS);
+    var ty = types[k], info = TYPES[ty];
+    var icon = ty === 'start' ? T.start : ty === 'goal' ? T.goal : info.icon;
+    var bgc = ty === 'start' ? '#E4EEDD' : ty === 'goal' ? '#FFE7A3' : info.tint;
+    var cell = h('div', { class: 'sp', style: 'grid-row:' + (ROWS - r) + ';grid-column:' + (c + 1) + ';background:' + bgc + (ty === 'together' ? ';box-shadow:inset 0 0 0 .2rem #E0B44C' : '') },
+      h('span', { class: 'n' }, k === 0 ? '' : k), icon);
+    cells.push(cell); board.appendChild(cell);
+  }
+  var tokenEl = h('span', { class: 'tok' }, T.token);
+  var pips = [];
+  var die = h('button', { class: 'die', 'aria-label': 'Roll' });
+  for (var p = 0; p < 9; p++) { var pi = h('i'); pips.push(pi); die.appendChild(pi); }
+  var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8] };
+  function showDie(n) { pips.forEach(function (x, j) { x.className = PIPS[n].indexOf(j) >= 0 ? 'on' : ''; }); }
+  showDie(3);
+  var turnBox = h('div', { class: 'turn' });
+  var progress = h('div', { class: 'muted', style: 'text-align:center;font-weight:700' });
+  var side = h('div', { class: 'qside' },
+    h('div', { style: 'text-align:center;font-weight:800;font-size:1.2rem' }, T.title),
+    turnBox, die, progress,
+    h('div', { class: 'legend' }, pool.concat(['together']).map(function (x) { return h('span', null, TYPES[x].icon + ' ' + TYPES[x].name); })));
+  add(ctx.el, h('div', { class: 'quest' }, board, side));
+
+  function draw() {
+    cells.forEach(function (cl, j) { cl.classList.toggle('here', j === pos); });
+    if (tokenEl.parentNode) tokenEl.parentNode.removeChild(tokenEl);
+    cells[pos].appendChild(tokenEl);
+    var pl = players[turn];
+    turnBox.innerHTML = '';
+    add(turnBox, [h('div', { class: 'who-big' }, pl.emoji), h('div', { class: 'nm', style: 'color:' + pl.color }, pl.name + '’s turn'),
+      h('div', { class: 'muted' }, pl.tier === 'little' ? 'Tap the die with a helper!' : 'Tap the die to roll')]);
+    progress.textContent = (N - 1 - pos) + ' spaces to ' + (xmas ? 'Bethlehem' : 'Lantern Hill');
+  }
+  draw();
+
+  die.addEventListener('click', function () {
+    if (busy) return; busy = true;
+    var n = 1 + rand(3), spins = 0;
+    die.classList.add('rolling');
+    var iv = setInterval(function () { showDie(1 + rand(3)); beep('clack'); if (++spins > 6) { clearInterval(iv); finishRoll(); } }, 80);
+    ctx.onLeave(function () { clearInterval(iv); });
+    function finishRoll() {
+      showDie(n); die.classList.remove('rolling');
+      var steps = Math.min(n, N - 1 - pos), s = 0;
+      (function step() {
+        if (s >= steps) { setTimeout(land, 250); return; }
+        pos++; s++; beep('clack'); draw(); setTimeout(step, 320);
+      })();
+    }
+  });
+
+  function pickCard(type, tier) {
+    var list;
+    if (type === 'think') return genThink(tier);
+    if (type === 'together') list = CARDS.together;
+    else {
+      list = CARDS[type][tier];
+      if (type === 'bible' && xmas) list = CHRISTMAS_BIBLE[tier].concat(list.slice(0, 2));
+    }
+    var key = type + tier, u = used[key] || (used[key] = []);
+    var avail = list.filter(function (_, j) { return u.indexOf(j) < 0; });
+    if (!avail.length) { used[key] = []; avail = list; }
+    var item = pick(avail); used[key].push(list.indexOf(item));
+    return typeof item === 'string' ? { q: item } : item;
+  }
+
+  function land() {
+    if (pos >= N - 1) return finale();
+    openCard(types[pos], false);
+  }
+
+  function openCard(type, swapped) {
+    var pl = players[turn], everyone = type === 'together';
+    var card = pickCard(type, pl.tier), info = TYPES[type];
+    var ansEl = card.a ? h('div', { class: 'ans', hidden: true }, '✔ ' + card.a) : null;
+    var spoken = (everyone ? 'Everyone! ' : pl.name + '. ') + card.q;
+    var parts = [
+      h('div', { class: 'pill', style: 'background:' + info.color }, info.icon + ' ' + info.name),
+      S.tableMode ? h('div', { class: 'mirror' }, card.q) : null,
+      h('div', { style: 'margin-top:.8rem' }, everyone ? h('span', { class: 'tag', style: 'font-size:1.1rem' }, '🤝 Everyone plays!') :
+        h('span', { class: 'pchip', style: '--pc:' + pl.color + ';cursor:default' }, h('span', { class: 'av' }, pl.emoji), pl.name)),
+      h('div', { class: 'text' }, card.q),
+      card.e ? h('div', { class: 'emo' }, card.e) : null,
+      ansEl,
+      h('div', { class: 'actions' },
+        readBtn(spoken),
+        ansEl ? h('button', { class: 'btn ghost', onclick: function (e) { ansEl.hidden = false; e.currentTarget.disabled = true; } }, '👀 Check answer') : null,
+        !swapped ? h('button', { class: 'btn ghost', onclick: function () { m.close(); openCard(type, true); } }, '↻ Different one') : null,
+        h('button', { class: 'btn big', onclick: function () {
+          m.close(); beep('good');
+          if (everyone) players.forEach(function (_, j) { done[j]++; }); else done[turn]++;
+          turn = (turn + 1) % players.length; busy = false; draw();
+        } }, everyone ? '✓ We did it!' : '✓ Done!'))
+    ];
+    var m = modal(h('div', { class: 'ccard' }, parts));
+    if (pl.tier === 'little' || pl.tier === 'early') say(spoken);
+  }
+
+  function finale() {
+    beep('done');
+    var m = modal(h('div', { class: 'ccard' },
+      h('div', { style: 'font-size:4rem' }, T.goal),
+      h('h2', null, 'You made it!'),
+      h('div', { class: 'text' }, T.finale),
+      h('div', { class: 'actions' }, readBtn(T.finale),
+        h('button', { class: 'btn big gold', onclick: function () {
+          m.close();
+          var recap = h('div', { class: 'row', style: 'justify-content:center' }, players.map(function (pl, j) {
+            return h('span', { class: 'pchip', style: '--pc:' + pl.color + ';cursor:default' }, h('span', { class: 'av' }, pl.emoji), pl.name + ' · ' + done[j] + ' challenges');
+          }));
+          ctx.finish(T.off, recap);
+        } }, '✓ Journey complete'))));
+    say('You made it! ' + T.finale);
+  }
+}
+
+/* ================= GAME 2: Build It! ================= */
+var BUILD = {
+  materials: [{ id: 'lego', label: 'LEGO', icon: '🧱' }, { id: 'magna', label: 'Magna-Tiles', icon: '🔷' }, { id: 'blocks', label: 'Wood blocks', icon: '🪵' }, { id: 'any', label: 'Anything!', icon: '📦' }],
+  prompts: [
+    ['🏠', 'a cozy home for the smallest toy you can find'], ['🌉', 'a bridge across a “river” (a blue towel or a gap between books)'],
+    ['🗼', 'the tallest tower that can stand on its own'], ['🚒', 'a rescue vehicle that can carry a toy person'],
+    ['🚢', 'Noah’s ark, big enough for animal pairs'], ['🦁', 'a zoo with three animal pens'],
+    ['🏰', 'a castle with a secret door'], ['🛝', 'a playground for toy people'],
+    ['🤖', 'a friendly robot helper'], ['🌳', 'a treehouse'], ['🧩', 'a maze for a marble or tiny car'],
+    ['🧱', 'the walls of Jericho — then march around them 7 times'], ['🛶', 'a boat that can hold 3 toys']
+  ],
+  xmas: [['⭐', 'a stable for baby Jesus and the animals'], ['🎄', 'a Christmas tree with a star on top']],
+  twists: {
+    big: ['Use exactly 20 pieces.', 'It must have a part that moves.', 'Make it strong enough to hold a book on top.', 'Make it the same on both sides (symmetrical).', 'Add a secret hidden room.'],
+    mid: ['Make it taller than your hand.', 'Give it a door and a window.', 'Use at least 3 colors.', 'Add a place for a toy person to sit.'],
+    early: ['Build it as tall as you can!', 'Use your favorite color.', 'Put a roof on top.'],
+    little: ['Help stack — then knock it down with a big cheer!', 'Hand pieces to a big helper.', 'Put pieces in the box when we’re done.']
+  },
+  roles: { big: 'Chief engineer — make the plan', mid: 'Builder — build the walls', early: 'Decorator — add colors and details', little: 'Piece helper — hand out pieces' },
+  showtell: ['What is your favorite part?', 'What would you add next?', 'What was tricky, and how did you fix it?', 'Who helped you? Say thank you!', 'Give your creation a name!']
+};
+function startBuild(ctx) {
+  var players = ctx.players;
+  var cfg = { mat: 'lego', mode: players.length > 1 ? 'team' : 'solo', mins: 10 };
+  function chips(list, key) {
+    var wrap = h('div', { class: 'row' });
+    function draw() { wrap.innerHTML = ''; list.forEach(function (o) { add(wrap, h('button', { class: 'chip' + (cfg[key] === o.id ? ' on' : ''), onclick: function () { cfg[key] = o.id; beep('tap'); draw(); } }, o.label)); }); }
+    draw(); return wrap;
+  }
+  function setup() {
+    ctx.el.innerHTML = '';
+    var modes = [{ id: 'solo', label: '🙋 Everyone builds their own' }, { id: 'team', label: '🤝 One team build' }];
+    if (players.length > 1) modes.push({ id: 'pair', label: '🗣️ Architect & Builder' });
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('h3', null, 'What are we building with?'), chips(BUILD.materials.map(function (m) { return { id: m.id, label: m.icon + ' ' + m.label }; }), 'mat'),
+      h('h3', null, 'How are we building?'), chips(modes, 'mode'),
+      h('h3', null, 'Building time'), chips([{ id: 5, label: '5 min' }, { id: 10, label: '10 min' }, { id: 15, label: '15 min' }, { id: 0, label: 'No timer' }], 'mins'),
+      h('div', { style: 'margin-top:1.4rem' }, h('button', { class: 'btn big gold', onclick: challenge }, '🎲 Give us a challenge!'))));
+  }
+  function challenge() {
+    beep('good');
+    var list = BUILD.prompts.concat(season() === 'christmas' ? BUILD.xmas : []);
+    var pr = pick(list);
+    var lines = [];
+    var oldest = players.slice().sort(function (a, b) { return b.age - a.age; });
+    if (cfg.mode === 'solo') players.forEach(function (p) { lines.push([p, pick(BUILD.twists[p.tier])]); });
+    else if (cfg.mode === 'team') players.forEach(function (p) { lines.push([p, BUILD.roles[p.tier]]); });
+    else {
+      var arch = oldest[0], builder = oldest.filter(function (p) { return p.tier !== 'little'; }).slice(-1)[0] || oldest[1];
+      if (builder === arch) builder = oldest[1];
+      lines.push([arch, 'Architect — describe what to build, but don’t touch the pieces!']);
+      lines.push([builder, 'Builder — listen carefully and build it.']);
+      players.forEach(function (p) { if (p !== arch && p !== builder) lines.push([p, BUILD.roles[p.tier]]); });
+    }
+    if (cfg.mat === 'magna' && rand(2)) lines.push([null, 'Bonus: use only triangles for the roof.']);
+    var text = 'Build ' + pr[1] + '.';
+    ctx.el.innerHTML = '';
+    add(ctx.el, h('div', { class: 'scroll', style: 'flex:1' }, h('div', { class: 'bcard' },
+      h('div', { style: 'font-size:4rem' }, pr[0]),
+      h('div', { class: 'ccard' }, h('div', { class: 'text' }, text)),
+      h('div', { class: 'twists' }, lines.map(function (l) {
+        return h('div', { class: 'twist' }, h('span', { class: 'av', style: 'background:' + (l[0] ? l[0].color : '#D9A132') }, l[0] ? l[0].emoji : '⭐'),
+          h('span', null, (l[0] ? l[0].name + ': ' : '') + l[1]));
+      })),
+      h('div', { class: 'actions', style: 'display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.2rem' },
+        readBtn(text + ' ' + lines.map(function (l) { return (l[0] ? l[0].name + ', ' : '') + l[1]; }).join(' ')),
+        h('button', { class: 'btn ghost', onclick: challenge }, '↻ Another'),
+        h('button', { class: 'btn big', onclick: function () { timer(pr); } }, cfg.mins ? '▶ Start building' : '▶ We’re building!')))));
+    say(text);
+  }
+  function timer(pr) {
+    ctx.el.innerHTML = '';
+    var total = cfg.mins * 60, left = total, iv = null;
+    var C = 2 * Math.PI * 54;
+    var svg = '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>' +
+      '<circle id="tring" cx="60" cy="60" r="54" fill="none" stroke="#F2C14E" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>' +
+      '<text x="60" y="72" text-anchor="middle" font-size="34">' + pr[0] + '</text></svg>';
+    var timeEl = h('div', { class: 'big' }, cfg.mins ? fmt(left) : '');
+    var view = h('div', { class: 'calm' }, h('div', { html: svg }), timeEl,
+      h('div', { style: 'font-size:1.4rem;font-weight:700' }, 'Go build! The screen will wait here for you.'),
+      h('div', { style: 'opacity:.7' }, 'Eyes on your blocks, not on me 🙂'),
+      h('div', { class: 'row', style: 'justify-content:center' },
+        cfg.mins ? h('button', { class: 'btn ghost', onclick: function () { left += 120; total += 120; } }, '+2 min') : null,
+        h('button', { class: 'btn gold', onclick: showTell }, 'We’re done!')));
+    add(ctx.el, view);
+    function fmt(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+    if (cfg.mins) {
+      iv = setInterval(function () {
+        left--; timeEl.textContent = fmt(Math.max(0, left));
+        var ring = view.querySelector('#tring'); if (ring) ring.setAttribute('stroke-dashoffset', C * (1 - left / total));
+        if (left <= 0) { clearInterval(iv); beep('done'); showTell(); }
+      }, 1000);
+      ctx.onLeave(function () { clearInterval(iv); });
+    }
+    function showTell() {
+      clearInterval(iv);
+      var qs = shuffle(BUILD.showtell), i = 0;
+      ctx.el.innerHTML = '';
+      var box = h('div', { class: 'bcard', style: 'margin:auto;max-width:44rem;width:100%' });
+      add(ctx.el, h('div', { class: 'center', style: 'flex:1' }, box));
+      function next() {
+        if (i >= players.length) return ctx.finish('Leave your creation out to show a grown-up tonight — then clean up together!');
+        var p = players[i], q = p.tier === 'little' ? 'Show everyone what you helped build!' : qs[i % qs.length];
+        box.innerHTML = '';
+        add(box, [h('div', { class: 'tag' }, '🎤 Show & Tell'), h('div', { style: 'font-size:3.6rem;margin-top:.6rem' }, p.emoji),
+          h('h2', { style: 'color:' + p.color }, p.name), h('div', { class: 'ccard' }, h('div', { class: 'text' }, q)),
+          h('div', { class: 'actions', style: 'display:flex;gap:.8rem;justify-content:center' }, readBtn(p.name + '. ' + q),
+            h('button', { class: 'btn big', onclick: function () { i++; beep('good'); next(); } }, i < players.length - 1 ? 'Next builder →' : 'All done ✓'))]);
+        say(p.name + '. ' + q);
+      }
+      next();
+    }
+  }
+  setup();
+}
+
+/* ================= GAME 3: Story Order ================= */
+var STORIES = [
+  { id: 'creation', title: 'God Makes the World', ref: 'Genesis 1', roles: ['Narrator', 'The sun', 'A lion', 'A fish', 'A bird'],
+    scenes: [['💡', 'God made light — day and night.'], ['🌊', 'God made the sky and the seas.'], ['🌳', 'God made land, plants and trees.'], ['🌞', 'God made the sun, moon and stars.'], ['🦁', 'God made the animals and people.']] },
+  { id: 'noah', title: 'Noah and the Ark', ref: 'Genesis 6–9', roles: ['Noah', 'An elephant', 'A giraffe', 'The dove', 'A lamb'],
+    scenes: [['🔨', 'Noah builds a big ark, just as God said.'], ['🐘', 'The animals come, two by two.'], ['🌧️', 'Rain falls for 40 days and nights.'], ['🕊️', 'The dove brings back an olive leaf.'], ['🌈', 'God puts a rainbow in the sky as a promise.']] },
+  { id: 'david', title: 'David and Goliath', ref: '1 Samuel 17', roles: ['David', 'Goliath', 'King Saul', 'A soldier', 'A sheep'],
+    scenes: [['🐑', 'David takes care of his father’s sheep.'], ['😠', 'The giant Goliath frightens the whole army.'], ['🪨', 'David picks five smooth stones.'], ['🎯', 'David trusts God — his stone hits Goliath!'], ['🙌', 'God’s people are saved.']] },
+  { id: 'jonah', title: 'Jonah and the Great Fish', ref: 'Jonah 1–3', roles: ['Jonah', 'The great fish', 'A sailor', 'The king of Nineveh', 'A wave'],
+    scenes: [['🏃', 'Jonah runs away from the job God gave him.'], ['⛵', 'A great storm shakes the boat.'], ['🐋', 'A great fish swallows Jonah.'], ['🙏', 'Jonah prays inside the fish.'], ['🏙️', 'Jonah tells the people of Nineveh about God.']] },
+  { id: 'nativity', title: 'Jesus Is Born', ref: 'Luke 1–2, Matthew 2', roles: ['Mary', 'Joseph', 'The angel', 'A shepherd', 'A sheep'], xmas: true,
+    scenes: [['👼', 'An angel tells Mary she will have a baby.'], ['🚶', 'Mary and Joseph travel to Bethlehem.'], ['👶', 'Jesus is born and laid in a manger.'], ['🐑', 'Angels tell the shepherds the good news.'], ['⭐', 'Wise men follow the star to find Jesus.']] },
+  { id: 'samaritan', title: 'The Good Samaritan', ref: 'Luke 10', roles: ['The Samaritan', 'The hurt traveler', 'A robber', 'The innkeeper', 'The donkey'],
+    scenes: [['🚶', 'A man walks along the road to Jericho.'], ['😢', 'Robbers hurt him and leave him by the road.'], ['🙈', 'Two people see him and walk right past.'], ['🤲', 'A Samaritan stops and bandages him.'], ['🏨', 'He pays the innkeeper to take care of him.']] },
+  { id: 'zacchaeus', title: 'Zacchaeus', ref: 'Luke 19', roles: ['Zacchaeus', 'Jesus', 'Someone in the crowd', 'The tree', 'A neighbor'],
+    scenes: [['👥', 'Zacchaeus is too short to see over the crowd.'], ['🌳', 'He climbs a tree to see Jesus.'], ['👀', 'Jesus looks up and calls his name.'], ['🏠', 'Jesus goes to Zacchaeus’s house.'], ['💰', 'Zacchaeus gives back what he took — and more!']] }
+];
+function startStory(ctx) {
+  var players = ctx.players;
+  var stories = STORIES.slice().sort(function (a, b) { return (b.xmas && season() === 'christmas' ? 1 : 0) - (a.xmas && season() === 'christmas' ? 1 : 0); });
+  var helper = players[0];
+  function choose() {
+    ctx.el.innerHTML = '';
+    var hp = h('div', { class: 'row' });
+    function drawHp() { hp.innerHTML = ''; players.forEach(function (p) { add(hp, h('button', { class: 'pchip' + (p.id === helper.id ? ' sel' : ''), style: '--pc:' + p.color, onclick: function () { helper = p; drawHp(); } }, h('span', { class: 'av' }, p.emoji), p.name)); }); }
+    drawHp();
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('h3', null, 'Who is putting the story in order?'), hp,
+      h('h3', null, 'Pick a story'),
+      h('div', { class: 'games', style: 'padding:0' }, stories.map(function (st) {
+        return h('button', { class: 'tile', style: 'min-height:8rem', onclick: function () { play(st); } },
+          h('span', { class: 'ic' }, st.scenes[0][0] + st.scenes[4][0]), h('h3', null, st.title), h('p', null, st.ref));
+      }))));
+  }
+  function play(st) {
+    var n = { big: 5, mid: 4, early: 3, little: 3 }[helper.tier];
+    var idx = n === 5 ? [0, 1, 2, 3, 4] : n === 4 ? [0, 1, 3, 4] : [0, 2, 4];
+    var scenes = idx.map(function (i) { return { e: st.scenes[i][0], t: st.scenes[i][1], k: i }; });
+    var tray = shuffle(scenes), slots = scenes.map(function () { return null; }), locked = scenes.map(function () { return false; });
+    if (tray.map(function (s) { return s.k; }).join() === scenes.map(function (s) { return s.k; }).join()) tray.reverse();
+    ctx.el.innerHTML = '';
+    var slotRow = h('div', { class: 'slots' }), trayRow = h('div', { class: 'tray' });
+    var checkBtn = h('button', { class: 'btn big', disabled: true, onclick: check }, '✓ Check my order');
+    add(ctx.el, h('div', { class: 'story' },
+      h('div', { style: 'text-align:center' }, h('h2', null, st.title), h('div', { class: 'muted' }, helper.emoji + ' ' + helper.name + ', tap the pictures in the order they happened. (' + st.ref + ')')),
+      slotRow, h('div', { class: 'center' }, checkBtn), trayRow));
+    function sceneEl(s, cls, onclick) {
+      return h('button', { class: 'scene ' + (cls || ''), onclick: onclick }, h('span', { class: 'e' }, s.e), h('span', { class: 't' }, s.t));
+    }
+    function draw(badIdx) {
+      slotRow.innerHTML = ''; trayRow.innerHTML = '';
+      slots.forEach(function (s, i) {
+        var sl = h('div', { class: 'slot' }, h('span', { class: 'num' }, i + 1));
+        if (s) sl.appendChild(sceneEl(s, locked[i] ? 'ok' : (badIdx && badIdx.indexOf(i) >= 0 ? 'bad' : ''), function () {
+          if (locked[i]) { say(s.t); return; }
+          slots[i] = null; tray.push(s); beep('soft'); draw(); }));
+        slotRow.appendChild(sl);
+      });
+      tray.forEach(function (s, j) {
+        trayRow.appendChild(sceneEl(s, '', function () {
+          var free = slots.indexOf(null); if (free < 0) return;
+          slots[free] = s; tray.splice(j, 1); beep('tap'); if (helper.tier !== 'big') say(s.t); draw();
+        }));
+      });
+      checkBtn.disabled = slots.indexOf(null) >= 0;
+    }
+    function check() {
+      var bad = [];
+      slots.forEach(function (s, i) { if (s.k === scenes[i].k) locked[i] = true; else bad.push(i); });
+      if (!bad.length) { beep('done'); return actOut(st); }
+      beep('soft'); toast('So close! The green ones are right. Try the others again.');
+      draw(bad);
+      setTimeout(function () { bad.forEach(function (i) { tray.push(slots[i]); slots[i] = null; }); draw(); }, 700);
+    }
+    draw();
+  }
+  function actOut(st) {
+    var cast = players.slice().sort(function (a, b) { return b.age - a.age; });
+    var lines = cast.map(function (p, i) { return [p, st.roles[i % st.roles.length]]; });
+    var m = modal(h('div', { class: 'ccard' },
+      h('div', { style: 'font-size:3.6rem' }, '🎭'), h('h2', null, 'You got it! Now act it out!'),
+      h('p', { style: 'font-size:1.2rem' }, 'Here are your parts in “' + st.title + '”:'),
+      h('div', { class: 'twists' }, lines.map(function (l) { return h('div', { class: 'twist' }, h('span', { class: 'av', style: 'background:' + l[0].color }, l[0].emoji), l[0].name + ' is ' + l[1]); })),
+      h('div', { class: 'actions' }, readBtn('You got it! Now act it out! ' + lines.map(function (l) { return l[0].name + ' is ' + l[1]; }).join('. ')),
+        h('button', { class: 'btn big', onclick: function () { m.close(); ctx.finish('Act out “' + st.title + '” together, then ask a grown-up to read it from the Bible.'); } }, '🎭 Let’s act!'))));
+  }
+  choose();
+}
+
+/* ================= GAME 4: Team Memory ================= */
+var MEM_THEMES = [
+  { id: 'ark', label: '🐘 Ark animals', items: ['🐘', '🦒', '🦁', '🐑', '🐪', '🦓', '🐄', '🐎', '🐇', '🦉', '🐢', '🐊'] },
+  { id: 'xmas', label: '⭐ Christmas', items: ['⭐', '🎁', '🕯️', '🔔', '🎄', '🐑', '🐫', '👑', '🎶', '🕊️', '❄️', '🧣'] },
+  { id: 'shapes', label: '🔴 Shapes & colors', items: ['🔴', '🟦', '🟡', '🟢', '🔺', '⭐', '🟣', '🟧', '❤️', '🔷', '⚫', '🤍'] },
+  { id: 'food', label: '🍎 Yummy food', items: ['🍎', '🍌', '🍇', '🍓', '🥕', '🍞', '🧀', '🥚', '🍪', '🍉', '🍐', '🥦'] }
+];
+function startMemory(ctx) {
+  var players = ctx.players;
+  var youngest = players.reduce(function (m, p) { return p.age < m ? p.age : m; }, 99);
+  var cfg = { theme: season() === 'christmas' ? 'xmas' : 'ark', pairs: youngest <= 3 ? 4 : youngest <= 5 ? 6 : 8 };
+  function setup() {
+    ctx.el.innerHTML = '';
+    var themeRow = h('div', { class: 'row' }), sizeRow = h('div', { class: 'row' });
+    function draw() {
+      themeRow.innerHTML = ''; sizeRow.innerHTML = '';
+      MEM_THEMES.forEach(function (t) { add(themeRow, h('button', { class: 'chip' + (cfg.theme === t.id ? ' on' : ''), onclick: function () { cfg.theme = t.id; draw(); } }, t.label)); });
+      [[3, 'Tiny · 3 pairs'], [4, 'Little · 4 pairs'], [6, 'Medium · 6 pairs'], [8, 'Big · 8 pairs'], [12, 'Huge · 12 pairs']].forEach(function (s) {
+        add(sizeRow, h('button', { class: 'chip' + (cfg.pairs === s[0] ? ' on' : ''), onclick: function () { cfg.pairs = s[0]; draw(); } }, s[1])); });
+    }
+    draw();
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('h3', null, 'Pick cards'), themeRow, h('h3', null, 'How many?'), sizeRow,
+      h('p', { class: 'muted' }, 'Everyone is on the same team. Take turns flipping two cards — if they match, go again!'),
+      h('button', { class: 'btn big', style: 'margin-top:.6rem', onclick: play }, '▶ Let’s play')));
+  }
+  function play() {
+    var theme = MEM_THEMES.filter(function (t) { return t.id === cfg.theme; })[0];
+    var items = shuffle(theme.items).slice(0, cfg.pairs);
+    var deck = shuffle(items.concat(items)).map(function (e, i) { return { e: e, id: i, up: false, got: false }; });
+    var turn = 0, open = [], lock = false, flips = 0, found = [];
+    var cols = { 3: 3, 4: 4, 6: 4, 8: 4, 12: 6 }[cfg.pairs];
+    var rows = Math.ceil(deck.length / cols);
+    ctx.el.innerHTML = '';
+    var grid = h('div', { class: 'mgrid' }), wrap = h('div', { class: 'mgrid-wrap' }, grid);
+    var turnBox = h('div', { class: 'turn' }), basket = h('div', { class: 'basket' });
+    add(ctx.el, h('div', { class: 'mem' }, wrap, h('div', { class: 'mside' }, turnBox, h('div', { class: 'muted', style: 'font-weight:800;text-align:center' }, 'Team basket'), basket)));
+    var els = deck.map(function (c) {
+      var el = h('div', { class: 'mc', role: 'button', 'aria-label': 'card' }, h('div', { class: 'in' }, h('div', { class: 'f back' }), h('div', { class: 'f front' }, c.e)));
+      el.addEventListener('click', function () { flip(c, el); });
+      grid.appendChild(el); return el;
+    });
+    function size() {
+      var W = wrap.clientWidth, H = wrap.clientHeight, gap = parseFloat(getComputedStyle(grid).columnGap) || 8;
+      var s = Math.floor(Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows / 1.15));
+      s = Math.max(40, s);
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ',' + s + 'px)';
+      grid.style.gridAutoRows = Math.floor(s * 1.15) + 'px';
+      els.forEach(function (el) { el.style.fontSize = Math.floor(s * 0.55) + 'px'; });
+    }
+    window.addEventListener('resize', size); ctx.onLeave(function () { window.removeEventListener('resize', size); });
+    requestAnimationFrame(size);
+    function drawTurn() {
+      var p = players[turn];
+      turnBox.innerHTML = '';
+      add(turnBox, [h('div', { class: 'who-big' }, p.emoji), h('div', { class: 'nm', style: 'color:' + p.color }, p.name + '’s turn'),
+        h('div', { class: 'muted' }, p.tier === 'little' ? 'Flip with a helper!' : 'Find a match!')]);
+      basket.textContent = found.length ? found.join(' ') : '…';
+    }
+    drawTurn();
+    function flip(c, el) {
+      if (lock || c.up || c.got) return;
+      c.up = true; el.classList.add('up'); beep('flip'); open.push([c, el]);
+      if (open.length < 2) return;
+      flips++; lock = true;
+      var a = open[0], b = open[1]; open = [];
+      if (a[0].e === b[0].e) {
+        setTimeout(function () {
+          a[0].got = b[0].got = true; a[1].classList.add('got'); b[1].classList.add('got'); beep('good');
+          found.push(a[0].e); lock = false; drawTurn();
+          if (found.length === items.length) setTimeout(done, 700);
+        }, 400);
+      } else {
+        setTimeout(function () {
+          a[0].up = b[0].up = false; a[1].classList.remove('up'); b[1].classList.remove('up');
+          turn = (turn + 1) % players.length; lock = false; drawTurn();
+        }, 1300);
+      }
+    }
+    function done() {
+      ctx.finish('Find real matching pairs: match up the socks in the laundry basket, or line up everyone’s shoes in pairs by the door!',
+        h('div', { style: 'font-size:1.4rem;font-weight:700' }, 'Your team found all ' + items.length + ' pairs in ' + flips + ' tries. ' + found.join(' ')));
+    }
+  }
+  setup();
+}
+
+/* ================= GAME 5: Checkers ================= */
+function startCheckers(ctx) {
+  var grown = { id: 'grown', name: 'Grown-up', emoji: '🧑', color: '#33302B', age: 30, tier: 'big' };
+  var choices = ctx.players.concat([grown]);
+  var seat = [choices[0], choices[1] || grown];
+  var opts = { mustJump: false, hints: true };
+  function setup() {
+    ctx.el.innerHTML = '';
+    function picker(si) {
+      var row = h('div', { class: 'row' });
+      choices.forEach(function (p) { add(row, h('button', { class: 'pchip' + (seat[si].id === p.id ? ' sel' : ''), style: '--pc:' + p.color, onclick: function () { seat[si] = p; setup(); } }, h('span', { class: 'av' }, p.emoji), p.name)); });
+      return row;
+    }
+    function tg(label, key) { return h('button', { class: 'chip' + (opts[key] ? ' on' : ''), onclick: function () { opts[key] = !opts[key]; setup(); } }, (opts[key] ? '✓ ' : '') + label); }
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('h3', null, '🟠 Orange pieces (goes first, sits by the bottom)'), picker(0),
+      h('h3', null, '⚪ Cream pieces (sits across the table)'), picker(1),
+      h('h3', null, 'Rules'), h('div', { class: 'row' }, tg('Show possible moves', 'hints'), tg('Must jump when you can', 'mustJump')),
+      h('button', { class: 'btn big', style: 'margin-top:1.2rem', disabled: seat[0].id === seat[1].id, onclick: play }, '▶ Start')));
+  }
+  function play() {
+    var B = [], side = 0, sel = null, chain = null, hist = [], caps = [0, 0], over = false;
+    for (var r = 0; r < 8; r++) { B.push([]); for (var c = 0; c < 8; c++) B[r].push((r + c) % 2 === 1 ? (r < 3 ? { s: 1, k: false } : r > 4 ? { s: 0, k: false } : null) : null); }
+    function inb(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+    function dirs(p) { return p.k ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : p.s === 0 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]; }
+    function movesFor(r, c, jumpsOnly) {
+      var p = B[r][c], out = [];
+      dirs(p).forEach(function (d) {
+        var r1 = r + d[0], c1 = c + d[1]; if (!inb(r1, c1)) return;
+        var q = B[r1][c1];
+        if (!q) { if (!jumpsOnly) out.push({ r: r1, c: c1 }); }
+        else if (q.s !== p.s) { var r2 = r1 + d[0], c2 = c1 + d[1]; if (inb(r2, c2) && !B[r2][c2]) out.push({ r: r2, c: c2, cap: [r1, c1] }); }
+      });
+      return out;
+    }
+    function legal(s) {
+      var all = [];
+      if (chain) return [{ r: chain[0], c: chain[1], m: movesFor(chain[0], chain[1], true) }];
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (B[r][c] && B[r][c].s === s) { var m = movesFor(r, c, false); if (m.length) all.push({ r: r, c: c, m: m }); }
+      if (opts.mustJump) {
+        var j = all.map(function (x) { return { r: x.r, c: x.c, m: x.m.filter(function (y) { return y.cap; }) }; }).filter(function (x) { return x.m.length; });
+        if (j.length) return j;
+      }
+      return all;
+    }
+    ctx.el.innerHTML = '';
+    var boardEl = h('div', { class: 'cboard' });
+    var pTop = h('div', { class: 'cpanel' + (S.tableMode ? ' flip' : '') }), pBot = h('div', { class: 'cpanel' });
+    var undoBtn = h('button', { class: 'btn ghost', onclick: undo }, '↶ Undo');
+    var tieBtn = h('button', { class: 'btn ghost', onclick: function () {
+      confirmBox('Call it a tie?', 'Both players agree the game is even.', '🤝 Tie', function () {
+        over = true;
+        ctx.finish('Shake hands and say “Good game!” Then set up the real checkers board for a rematch another day.',
+          h('div', { style: 'font-size:1.6rem;font-weight:800' }, '🤝 A tie — ' + seat[0].name + ' and ' + seat[1].name + ' both played well!'));
+      }); } }, '🤝 Tie');
+    ctx.bar.innerHTML = ''; add(ctx.bar, [tieBtn, undoBtn]);
+    add(ctx.el, h('div', { class: 'ck' }, pTop, boardEl, pBot));
+    function sizeBoard() {
+      var W = ctx.el.clientWidth - (window.innerWidth > window.innerHeight ? 2 * (pTop.offsetWidth + 24) : 0);
+      var H = ctx.el.clientHeight - (window.innerWidth > window.innerHeight ? 0 : pTop.offsetHeight + pBot.offsetHeight + 40);
+      var s = Math.max(240, Math.floor(Math.min(W, H) - 16));
+      boardEl.style.width = boardEl.style.height = s + 'px';
+      boardEl.style.fontSize = Math.floor(s / 16) + 'px';
+    }
+    window.addEventListener('resize', sizeBoard); ctx.onLeave(function () { window.removeEventListener('resize', sizeBoard); });
+    function panel(el, si) {
+      var p = seat[si];
+      el.className = 'cpanel' + (side === si && !over ? ' active' : '') + (si === 1 && S.tableMode ? ' flip' : '');
+      el.innerHTML = '';
+      add(el, [h('div', { class: 'who-big' }, p.emoji), h('div', { style: 'font-weight:800;font-size:1.3rem;color:' + p.color }, p.name),
+        h('div', { class: 'pc s' + si, style: 'width:2.2rem;height:2.2rem;margin:.4rem auto' }),
+        h('div', { class: 'muted' }, 'Captured: ' + caps[si]),
+        side === si && !over ? h('div', { style: 'font-weight:800;margin-top:.3rem' }, chain ? 'Jump again!' : 'Your move') : null]);
+    }
+    function draw() {
+      var L = legal(side), movable = {}, targets = [];
+      L.forEach(function (x) { movable[x.r + ',' + x.c] = x.m; });
+      if (sel && movable[sel[0] + ',' + sel[1]]) targets = movable[sel[0] + ',' + sel[1]];
+      boardEl.innerHTML = '';
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) (function (r, c) {
+        var dark = (r + c) % 2 === 1, p = B[r][c];
+        var isT = targets.filter(function (t) { return t.r === r && t.c === c; })[0];
+        var sq = h('div', { class: 'sq ' + (dark ? 'd' : 'l') + (isT && opts.hints ? ' tgt' : '') });
+        if (p) {
+          var mine = p.s === side && movable[r + ',' + c];
+          sq.appendChild(h('div', { class: 'pc s' + p.s + (sel && sel[0] === r && sel[1] === c ? ' sel' : mine && opts.hints && !over ? ' can' : '') }, p.k ? '👑' : ''));
+        }
+        sq.addEventListener('click', function () { tap(r, c, isT); });
+        boardEl.appendChild(sq);
+      })(r, c);
+      panel(pTop, 1); panel(pBot, 0);
+      undoBtn.disabled = !hist.length || over;
+      if (!over && !L.length) end(1 - side);
+    }
+    function tap(r, c, target) {
+      if (over) return;
+      if (target) return doMove(sel[0], sel[1], target);
+      var p = B[r][c];
+      if (p && p.s === side && !chain) {
+        var ok = legal(side).some(function (x) { return x.r === r && x.c === c; });
+        if (ok) { sel = [r, c]; beep('tap'); draw(); }
+        else if (opts.mustJump) toast('You have a jump somewhere — find it!');
+      }
+    }
+    function doMove(r, c, t) {
+      hist.push(JSON.stringify({ B: B, side: side, chain: chain, caps: caps }));
+      var p = B[r][c]; B[r][c] = null; B[t.r][t.c] = p;
+      var crowned = false;
+      if (!p.k && ((p.s === 0 && t.r === 0) || (p.s === 1 && t.r === 7))) { p.k = true; crowned = true; toast('👑 Crowned! A king can move both ways.'); }
+      if (t.cap) { B[t.cap[0]][t.cap[1]] = null; caps[side]++; beep('good'); } else beep('clack');
+      if (t.cap && !crowned && movesFor(t.r, t.c, true).length) { chain = [t.r, t.c]; sel = [t.r, t.c]; }
+      else { chain = null; sel = null; side = 1 - side; }
+      var opp = 0; for (var i = 0; i < 8; i++) for (var j = 0; j < 8; j++) if (B[i][j] && B[i][j].s !== p.s) opp++;
+      draw();
+      if (!opp) end(p.s);
+    }
+    function undo() { if (!hist.length) return; var st = JSON.parse(hist.pop()); B = st.B; side = st.side; chain = st.chain; caps = st.caps; sel = chain; draw(); }
+    function end(winner) {
+      if (over) return; over = true; draw();
+      var w = seat[winner], l = seat[1 - winner];
+      setTimeout(function () {
+        ctx.finish('Shake hands and say “Good game!” Then ' + w.name + ' teaches ' + l.name + ' one favorite checkers trick.',
+          h('div', { style: 'font-size:1.6rem;font-weight:800' }, w.emoji + ' ' + w.name + ' won this game — great playing, ' + l.name + '!'));
+      }, 900);
+    }
+    draw(); requestAnimationFrame(sizeBoard);
+  }
+  setup();
+}
+
+/* ================= GAME 6: Don't Double! (original press-your-luck card game) ================= */
+var DD_COLORS = ['#7A7166', '#6B6FB5', '#3F8C8C', '#4F7A5A', '#6F9640', '#B88A1E', '#D07A2E', '#C9694A', '#C2557A', '#8A5A83', '#4F86B5', '#2E5E8C', '#33302B'];
+function ddCard(c, cls) {
+  if (c.t === 'n') return h('div', { class: 'pcard ' + (cls || ''), style: 'color:' + DD_COLORS[c.v] }, String(c.v));
+  if (c.t === 'plus') return h('div', { class: 'pcard sm ' + (cls || ''), style: 'color:#B88A1E' }, '+' + c.v);
+  if (c.t === 'x2') return h('div', { class: 'pcard sm ' + (cls || ''), style: 'color:#B88A1E' }, '×2');
+  if (c.t === 'shield') return h('div', { class: 'pcard sm ' + (cls || ''), style: 'color:#4F86B5' }, '🛡️');
+  return h('div', { class: 'pcard sm ' + (cls || ''), style: 'color:#C9694A' }, '3️⃣');
+}
+function startDouble(ctx) {
+  var players = ctx.players.filter(function (p) { return p.tier !== 'little'; });
+  if (!players.length) players = ctx.players.slice(0, 1);
+  var helpers = ctx.players.filter(function (p) { return p.tier === 'little'; });
+  var cfg = { target: 100, mode: 'race', shield: true };
+  function setup() {
+    ctx.el.innerHTML = '';
+    function chips(list, key) {
+      return h('div', { class: 'row' }, list.map(function (o) {
+        return h('button', { class: 'chip' + (cfg[key] === o[0] ? ' on' : ''), onclick: function () { cfg[key] = o[0]; setup(); } }, o[1]);
+      }));
+    }
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('p', { style: 'font-size:1.2rem;margin:.2rem 0 0' }, 'Flip cards one at a time. Every new number adds to your points — but flip a number you already have and you lose the round! Stop any time to keep your points. Collect 7 different numbers for a +15 bonus.'),
+      h('h3', null, 'How do we win?'),
+      chips([['race', '🏁 First to the target'], ['team', '🤝 Team: reach the target together in 5 rounds']], 'mode'),
+      h('h3', null, 'Target'), chips([[50, '50 · quick'], [100, '100'], [200, '200 · full game']], 'target'),
+      h('h3', null, 'Helpers'),
+      h('div', { class: 'row' }, h('button', { class: 'chip' + (cfg.shield ? ' on' : ''), onclick: function () { cfg.shield = !cfg.shield; setup(); } }, (cfg.shield ? '✓ ' : '') + 'Players under 5 start each round with a 🛡️ shield')),
+      helpers.length ? h('p', { class: 'muted' }, helpers.map(function (p) { return p.emoji + ' ' + p.name; }).join(', ') + ' can be the official card-flipper for a big sibling!') : null,
+      h('p', { class: 'muted' }, 'Playing: ' + players.map(function (p) { return p.emoji + ' ' + p.name; }).join(', ')),
+      h('button', { class: 'btn big', style: 'margin-top:.6rem', onclick: play }, '🃏 Deal the cards')));
+  }
+  function play() {
+    var deck = [], discard = [], round = 0, dealer = 0, cur = 0, busy = false, totals = players.map(function () { return 0; }), teamTotal = 0;
+    var ps;
+    function newDeck() {
+      var d = [];
+      for (var n = 0; n <= 12; n++) for (var i = 0; i < Math.max(1, n); i++) d.push({ t: 'n', v: n });
+      [2, 4, 6, 8, 10].forEach(function (v) { d.push({ t: 'plus', v: v }); });
+      d.push({ t: 'x2' });
+      for (var j = 0; j < 3; j++) { d.push({ t: 'shield' }); d.push({ t: 'three' }); }
+      return shuffle(d);
+    }
+    deck = newDeck();
+    function draw() {
+      if (!deck.length) { deck = shuffle(discard); discard = []; ctx.toast('🔀 Shuffling the used cards'); }
+      if (!deck.length) deck = newDeck();
+      return deck.pop();
+    }
+    function score(s) {
+      if (s.status === 'bust') return 0;
+      var sum = s.nums.reduce(function (a, b) { return a + b; }, 0) * (s.x2 ? 2 : 1);
+      s.mods.forEach(function (m) { sum += m; });
+      return sum + (s.nums.length === 7 ? 15 : 0);
+    }
+    var rows = h('div', { class: 'dd-rows' }), ctrl = h('div', { class: 'dd-ctrl' });
+    ctx.el.innerHTML = '';
+    add(ctx.el, h('div', { class: 'dd' }, rows, ctrl));
+    function startRound() {
+      round++;
+      ps = players.map(function (p) { return { nums: [], mods: [], cards: [], x2: false, shield: cfg.shield && (p.tier === 'early'), status: 'in' }; });
+      dealer = (round - 1) % players.length; cur = dealer; busy = true; render(null);
+      (async function () {
+        for (var k = 0; k < players.length; k++) {
+          var i = (dealer + k) % players.length;
+          await give(i, draw(), true);
+          if (roundOver()) return endRound();
+        }
+        cur = nextActive(dealer - 1); busy = false; render(null);
+      })();
+    }
+    function nextActive(from) {
+      for (var k = 1; k <= players.length; k++) { var i = (from + k + players.length * 2) % players.length; if (ps[i].status === 'in') return i; }
+      return -1;
+    }
+    function roundOver() { return ps.some(function (s) { return s.status === 'seven'; }) || ps.every(function (s) { return s.status !== 'in'; }); }
+    async function give(i, c, dealing) {
+      var s = ps[i], p = players[i];
+      cur = i; render(c);
+      await wait(650);
+      if (c.t === 'n') {
+        if (s.nums.indexOf(c.v) >= 0) {
+          if (s.shield) { s.shield = false; discard.push(c); beep('soft'); ctx.toast('🛡️ ' + p.name + '’s shield blocked the double ' + c.v + '!'); }
+          else { s.status = 'bust'; s.cards.push(c); beep('soft'); ctx.toast('💥 Double ' + c.v + '! ' + p.name + ' is out this round.'); }
+        } else {
+          s.nums.push(c.v); s.cards.push(c); beep('flip');
+          if (s.nums.length === 7) { s.status = 'seven'; beep('done'); ctx.toast('🌟 SEVEN different numbers! +15 for ' + p.name + '!', 3500); }
+        }
+      } else if (c.t === 'plus') { s.mods.push(c.v); s.cards.push(c); beep('good'); }
+      else if (c.t === 'x2') { s.x2 = true; s.cards.push(c); beep('good'); ctx.toast('×2 — ' + p.name + '’s numbers count double!'); }
+      else if (c.t === 'shield') {
+        if (!s.shield) { s.shield = true; ctx.toast('🛡️ ' + p.name + ' got a shield!'); }
+        else { discard.push(c); ctx.toast('🛡️ Already has a shield'); }
+      } else if (c.t === 'three') {
+        discard.push(c); ctx.toast('3️⃣ ' + p.name + ' must flip 3 cards!', 2500); render(null); await wait(900);
+        for (var n = 0; n < 3 && s.status === 'in'; n++) { var d = draw(); if (d.t === 'three') { discard.push(d); continue; } await give(i, d, dealing); }
+      }
+      render(null);
+    }
+    function risk(i) {
+      var s = ps[i]; if (!deck.length) return 0;
+      var bad = deck.filter(function (c) { return c.t === 'n' && s.nums.indexOf(c.v) >= 0; }).length;
+      return bad / deck.length;
+    }
+    function render(showCard) {
+      rows.innerHTML = '';
+      players.forEach(function (p, i) {
+        var s = ps[i];
+        var st = s.status === 'bust' ? '💥 out' : s.status === 'stay' ? '✋ stopped' : s.status === 'seven' ? '🌟 seven!' : (i === cur && !busy ? '👉 your turn' : 'still flipping');
+        rows.appendChild(h('div', { class: 'dd-row' + (i === cur ? ' cur' : '') + (s.status === 'bust' ? ' bust' : '') },
+          h('div', { class: 'who' }, h('span', { class: 'e' }, p.emoji), h('span', { style: 'color:' + p.color }, p.name), s.shield ? h('div', null, '🛡️') : null),
+          h('div', { class: 'dd-cards' }, s.cards.map(function (c) { return ddCard(c); })),
+          h('div', { class: 'dd-pts' }, h('b', null, String(score(s))), h('div', { class: 'status' }, st), h('div', { class: 'status' }, 'Total ' + totals[i]))));
+      });
+      ctrl.innerHTML = '';
+      var p = players[cur], s = ps[cur];
+      add(ctrl, h('div', { style: 'font-family:var(--hand);font-size:1.5rem' }, 'Round ' + round + (cfg.mode === 'team' ? ' of 5 · Team ' + teamTotal + '/' + cfg.target : ' · First to ' + cfg.target)));
+      if (showCard) { add(ctrl, [h('div', { class: 'muted', style: 'font-size:1.2rem' }, 'Card for ' + p.name), ddCard(showCard, 'big flipin')]); return; }
+      if (busy || !p || s.status !== 'in') { add(ctrl, h('div', { class: 'pcard big back' })); return; }
+      var r = risk(cur);
+      var words = r < 0.15 ? 'Pretty safe 🙂' : r < 0.3 ? 'A little risky 😬' : 'Very risky! 😱';
+      add(ctrl, [
+        h('div', { class: 'turn', style: 'width:100%' }, h('div', { class: 'who-big' }, p.emoji), h('div', { class: 'nm', style: 'color:' + p.color }, p.name + '’s turn'),
+          h('div', { class: 'muted' }, s.cards.length ? 'Flip again, or stop and keep ' + score(s) + '?' : 'Flip a card!')),
+        h('div', { style: 'width:100%' }, h('div', { class: 'risk' }, h('i', { style: 'width:' + Math.round(r * 100) + '%' })),
+          h('div', { class: 'status', style: 'margin-top:.3rem' }, 'Chance of a double: ' + (p.tier === 'big' ? Math.round(r * 100) + '% · ' : '') + words)),
+        h('div', { class: 'row', style: 'justify-content:center' },
+          h('button', { class: 'btn big', onclick: flip }, '🃏 Flip'),
+          s.cards.length ? h('button', { class: 'btn big terra', onclick: stop }, '✋ Stop') : null)]);
+    }
+    async function flip() {
+      if (busy) return; busy = true;
+      await give(cur, draw(), false);
+      if (roundOver()) return endRound();
+      cur = nextActive(cur); busy = false; render(null);
+    }
+    function stop() {
+      if (busy) return; ps[cur].status = 'stay'; beep('good');
+      if (roundOver()) return endRound();
+      cur = nextActive(cur); render(null);
+    }
+    function endRound() {
+      busy = true; render(null);
+      var pts = ps.map(score);
+      pts.forEach(function (v, i) { totals[i] += v; teamTotal += v; });
+      ps.forEach(function (s) { s.cards.forEach(function (c) { discard.push(c); }); });
+      var lines = players.map(function (p, i) {
+        return h('div', { class: 'twist' }, h('span', { class: 'av', style: 'background:' + p.color }, p.emoji),
+          h('span', { style: 'flex:1' }, p.name + ': ' + (ps[i].status === 'bust' ? 'out (0)' : '+' + pts[i])), h('b', null, 'Total ' + totals[i]));
+      });
+      var done = false, msg = '';
+      if (cfg.mode === 'race') {
+        var best = Math.max.apply(null, totals);
+        if (best >= cfg.target) { done = true; var w = players[totals.indexOf(best)]; msg = w.emoji + ' ' + w.name + ' reached ' + best + ' and wins! Great playing, everyone!'; }
+      } else {
+        if (teamTotal >= cfg.target) { done = true; msg = '🤝 Team total ' + teamTotal + ' — you beat the target together!'; }
+        else if (round >= 5) { done = true; msg = '🤝 Team total ' + teamTotal + ' of ' + cfg.target + ' — so close! Try again another day.'; }
+      }
+      var m = modal(h('div', { class: 'ccard' },
+        h('h2', null, done ? 'Game over!' : 'End of round ' + round),
+        cfg.mode === 'team' ? h('p', { style: 'font-size:1.3rem;font-weight:700' }, 'Team total: ' + teamTotal + ' / ' + cfg.target) : null,
+        h('div', { class: 'twists' }, lines),
+        h('div', { class: 'actions' }, h('button', { class: 'btn big', onclick: function () {
+          m.close();
+          if (done) ctx.finish('Shuffle a real deck of cards and teach someone a card game at the kitchen table.', h('div', { style: 'font-size:1.5rem;font-weight:700' }, msg));
+          else startRound();
+        } }, done ? 'Finish' : 'Next round →'))));
+    }
+    startRound();
+  }
+  setup();
+}
+
+/* ================= GAME 7: Score Pad (for real card & board games) ================= */
+function startScorePad(ctx) {
+  var grown = [{ id: 'mom', name: 'Mom', emoji: '👩', color: '#C96F84' }, { id: 'dad', name: 'Dad', emoji: '👨', color: '#4F86B5' }];
+  var pool = ctx.players.concat(grown);
+  var chosen = ctx.players.filter(function (p) { return p.tier !== 'little'; }).map(function (p) { return p.id; });
+  var cfg = { target: 0, low: false };
+  function setup() {
+    ctx.el.innerHTML = '';
+    add(ctx.el, h('div', { class: 'scroll setup', style: 'flex:1' },
+      h('p', { style: 'font-size:1.2rem;margin:.2rem 0 0' }, 'Playing a real card or board game? Keep score here and leave the cards on the table.'),
+      h('h3', null, 'Who’s playing?'),
+      h('div', { class: 'row' }, pool.map(function (p) {
+        var on = chosen.indexOf(p.id) >= 0;
+        return h('button', { class: 'pchip' + (on ? ' sel' : ' off'), style: '--pc:' + p.color, onclick: function () {
+          if (on) chosen = chosen.filter(function (x) { return x !== p.id; }); else chosen.push(p.id); setup(); } }, h('span', { class: 'av' }, p.emoji), p.name);
+      })),
+      h('h3', null, 'Play to'),
+      h('div', { class: 'row' }, [[0, 'No target'], [50, '50'], [100, '100'], [200, '200'], [500, '500']].map(function (o) {
+        return h('button', { class: 'chip' + (cfg.target === o[0] ? ' on' : ''), onclick: function () { cfg.target = o[0]; setup(); } }, o[1]); }),
+        h('button', { class: 'chip' + (cfg.low ? ' on' : ''), onclick: function () { cfg.low = !cfg.low; setup(); } }, (cfg.low ? '✓ ' : '') + 'Lowest score wins')),
+      h('button', { class: 'btn big', style: 'margin-top:1rem', disabled: chosen.length < 1, onclick: pad }, '📝 Start score sheet')));
+  }
+  function pad() {
+    var ps = pool.filter(function (p) { return chosen.indexOf(p.id) >= 0; });
+    var rounds = [];
+    function totals() { return ps.map(function (_, i) { return rounds.reduce(function (a, r) { return a + r[i]; }, 0); }); }
+    function draw() {
+      ctx.el.innerHTML = '';
+      var t = totals(), lead = cfg.low ? Math.min.apply(null, t) : Math.max.apply(null, t);
+      var grid = h('div', { class: 'sp-grid', style: 'grid-template-columns:4rem repeat(' + ps.length + ',minmax(0,1fr))' });
+      add(grid, h('div'));
+      ps.forEach(function (p) { add(grid, h('div', { class: 'hd' }, h('div', { style: 'font-size:2rem' }, p.emoji), h('div', { style: 'color:' + p.color }, p.name))); });
+      rounds.forEach(function (r, ri) { add(grid, h('div', { class: 'muted' }, 'R' + (ri + 1))); r.forEach(function (v) { add(grid, h('div', { class: 'cell' }, String(v))); }); });
+      add(grid, h('div', { class: 'hd' }, 'Total'));
+      t.forEach(function (v) { add(grid, h('div', { class: 'tot' + (rounds.length && v === lead ? ' lead' : '') }, String(v))); });
+      var reached = cfg.target && t.some(function (v) { return v >= cfg.target; });
+      add(ctx.el, h('div', { class: 'scroll', style: 'flex:1' }, h('div', { class: 'bcard' }, grid,
+        reached ? h('p', { style: 'font-size:1.4rem;font-weight:700' }, '🏁 Someone reached ' + cfg.target + '!') : null,
+        h('div', { class: 'row', style: 'justify-content:center;margin-top:1rem' },
+          rounds.length ? h('button', { class: 'btn ghost', onclick: function () { rounds.pop(); draw(); } }, '↶ Undo round') : null,
+          h('button', { class: 'btn big', onclick: function () { enter(0, []); } }, '+ Add round'),
+          rounds.length ? h('button', { class: 'btn gold', onclick: finish }, '🏁 Finish game') : null))));
+    }
+    function enter(i, vals) {
+      if (i >= ps.length) { rounds.push(vals); beep('good'); return draw(); }
+      var p = ps[i], str = '', neg = false;
+      var disp = h('div', { style: 'font-family:var(--hand);font-size:3.6rem;line-height:1.1' }, '0');
+      function upd() { disp.textContent = (neg ? '−' : '') + (str || '0'); }
+      function key(k) { if (k === '⌫') str = str.slice(0, -1); else if (k === '±') neg = !neg; else if (str.length < 4) str = (str === '0' ? '' : str) + k; upd(); }
+      var m = modal(h('div', null,
+        h('div', { style: 'font-size:3rem' }, p.emoji), h('h2', { style: 'color:' + p.color }, p.name + ' — round ' + (rounds.length + 1)), disp,
+        h('div', { class: 'numpad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '±', '0', '⌫'].map(function (k) {
+          return h('button', { class: 'btn ghost', onclick: function () { beep('tap'); key(k); } }, k); })),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn ghost', onclick: function () { m.close(); draw(); } }, 'Cancel'),
+          h('button', { class: 'btn big', onclick: function () { m.close(); vals.push((neg ? -1 : 1) * Number(str || 0)); enter(i + 1, vals); } }, i < ps.length - 1 ? 'Next →' : '✓ Save round'))));
+    }
+    function finish() {
+      var t = totals(), lead = cfg.low ? Math.min.apply(null, t) : Math.max.apply(null, t);
+      var winners = ps.filter(function (_, i) { return t[i] === lead; });
+      ctx.finish('Put every card back in the box together — then high-five the winner!',
+        h('div', { style: 'font-size:1.5rem;font-weight:700' }, winners.map(function (w) { return w.emoji + ' ' + w.name; }).join(' & ') + ' won with ' + lead + ' points!'));
+    }
+    draw();
+  }
+  setup();
+}
+
+/* ================= boot ================= */
+loadSettings(); Sess.load();
+App.go('home');
+setInterval(tick, 10000); tick();
+document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+}
+window.__FGT = { App: App, S: function () { return S; }, Sess: Sess, VERSION: VERSION };
+})();
+</script>
+</body>
+</html>
